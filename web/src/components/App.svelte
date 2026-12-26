@@ -68,10 +68,10 @@
 
 <style>
   main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: #fef3c7; color: #78350f; border-bottom: 1px solid #f59e0b; }
+  .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--banner-line); }
   .message { margin: auto; padding: 24px; max-width: 640px; text-align: center; color: var(--muted); }
   pre { text-align: left; white-space: pre-wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
   .toasts { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
-  .toast { background: #111827; color: white; padding: 8px 14px; border-radius: 8px; box-shadow: var(--shadow); max-width: 70vw; }
-  .toast.error { background: #b91c1c; }
+  .toast { background: var(--toast-bg); color: white; border: 1px solid var(--border-strong); padding: 8px 14px; border-radius: 8px; box-shadow: var(--shadow); max-width: 70vw; }
+  .toast.error { background: var(--toast-error-bg); border-color: var(--toast-error-bg); }
 </style>

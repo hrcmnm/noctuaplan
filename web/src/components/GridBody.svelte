@@ -119,7 +119,8 @@
 <style>
   .body { position: relative; height: 100%; }
   .line { position: absolute; left: 0; display: flex; border-bottom: 1px solid var(--line-soft); }
-  .line.selected { background: var(--selected); }
+  .line:hover { background: var(--bg-row-hover); }
+  .line.selected, .line.selected:hover { background: var(--bg-row-selected); box-shadow: inset 2px 0 0 var(--selected-edge); }
   .line.summary { font-weight: 650; }
   .line.critical .col-wbs, .line.critical .col-row { color: var(--critical); font-weight: 700; }
   .line.before { box-shadow: inset 0 2px var(--accent); }
@@ -128,18 +129,18 @@
   .cell { position: relative; flex: none; display: flex; align-items: center; min-width: 0; padding: 0 8px; border-right: 1px solid var(--line-soft); white-space: nowrap; cursor: default; }
   .cell[style*='text-align: right'] { justify-content: flex-end; }
   .cell[style*='text-align: center'] { justify-content: center; }
-  .col-row { color: var(--muted); cursor: grab; }
-  .cell.active { box-shadow: inset 0 0 0 2px var(--accent); }
+  .col-row { color: var(--text-muted); cursor: grab; }
+  .cell.active { box-shadow: inset 0 0 0 1.5px var(--border-focus); }
   .name { display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%; }
   .chevron { flex: none; width: 16px; height: 16px; display: grid; place-items: center; padding: 0; border: 0; background: none; }
   .ellipsis { overflow: hidden; text-overflow: ellipsis; }
   .diamond { width: 8px; height: 8px; background: var(--milestone); transform: rotate(45deg); }
   .pill { padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
   .not_started { background: var(--line); color: var(--text); }
-  .in_progress { background: #d1fae5; color: #065f46; }
-  .blocked { background: #fee2e2; color: #991b1b; }
-  .in_review { background: #fef3c7; color: #92400e; }
-  .complete { background: #e0e7ff; color: #3730a3; }
+  .in_progress { background: var(--pill-progress-bg); color: var(--pill-progress-fg); }
+  .blocked { background: var(--pill-blocked-bg); color: var(--pill-blocked-fg); }
+  .in_review { background: var(--pill-review-bg); color: var(--pill-review-fg); }
+  .complete { background: var(--pill-complete-bg); color: var(--pill-complete-fg); }
   .notes { border: 0; background: none; padding: 2px; color: var(--muted); opacity: 0.35; }
   .notes.has { opacity: 1; color: var(--accent); }
 </style>

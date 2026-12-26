@@ -67,7 +67,7 @@
 
 <style>
   .editor { position: absolute; inset: 0; z-index: 3; }
-  input:not([type='range']), select { width: 100%; height: 100%; border: 2px solid var(--accent); border-radius: 0; padding: 0 6px; background: var(--bg); }
-  .slider { position: absolute; top: 100%; right: 0; width: 160px; padding: 4px 8px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  input:not([type='range']), select { width: 100%; height: 100%; border: 1.5px solid var(--border-focus); border-radius: 0; padding: 0 6px; background: var(--bg-control); }
+  .slider { position: absolute; top: 100%; right: 0; width: 160px; padding: 4px 8px; background: var(--bg-elevated); border: 1px solid var(--line); box-shadow: var(--shadow); }
   .slider input { width: 100%; }
 </style>

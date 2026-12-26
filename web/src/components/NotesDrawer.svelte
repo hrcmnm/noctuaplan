@@ -57,7 +57,7 @@
 {/if}
 
 <style>
-  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); z-index: 20; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); z-index: 20; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--bg-elevated); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
   header { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
   h2 { margin: 2px 0 0; font-size: 16px; }
   small { color: var(--muted); }

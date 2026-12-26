@@ -232,7 +232,7 @@
 
 <style>
   .workspace { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-  .heads { display: flex; height: 46px; flex: none; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .heads { display: flex; height: 46px; flex: none; border-bottom: 1px solid var(--line); background: var(--bg-elevated); }
   .head { flex: none; overflow: hidden; }
   .track { height: 100%; }
   .grow { flex: 1; min-width: 0; }

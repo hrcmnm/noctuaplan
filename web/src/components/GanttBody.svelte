@@ -92,9 +92,17 @@
 </script>
 
 <svg width={range.days * ppd} {height} role="img" aria-label="Gantt chart">
+  <defs>
+    <pattern id="daygrid" width={ppd} height="4" patternUnits="userSpaceOnUse">
+      <line class="grid" x1="0.5" y1="0" x2="0.5" y2="4" />
+    </pattern>
+  </defs>
   {#each nonWorking as day (day)}
     <rect class="off" x={(day - range.origin) * ppd} y="0" width={ppd} {height} />
   {/each}
+  {#if ppd >= 8}
+    <rect x="0" y="0" width={range.days * ppd} {height} fill="url(#daygrid)" />
+  {/if}
 
   {#each app.rows.slice(first, last) as { task, c }, i (task.id)}
     <!-- Selecting by keyboard happens in the grid, which holds the same rows. -->
@@ -146,6 +154,7 @@
 
 <style>
   svg { display: block; user-select: none; touch-action: none; }
+  .grid { stroke: var(--grid-line); stroke-width: 1; }
   .off { fill: var(--offday); }
   .band { fill: transparent; stroke: none; }
   .band.selected { fill: var(--selected); opacity: 0.6; }
@@ -157,17 +166,17 @@
   .bar { cursor: grab; }
   .bar.summary { cursor: default; }
   .bar.moving { cursor: grabbing; opacity: 0.75; }
-  .task { fill: #a7f3d0; }
-  .done { fill: #047857; }
-  .task.complete { fill: #c7d2fe; }
-  .done.complete { fill: #4f46e5; }
-  .task.blocked { fill: #fca5a5; }
-  .done.blocked { fill: #dc2626; }
-  .task.in_review { fill: #fcd34d; }
-  .done.in_review { fill: #d97706; }
+  .task { fill: var(--bar-task); }
+  .done { fill: var(--bar-done); }
+  .task.complete { fill: var(--bar-task-complete); }
+  .done.complete { fill: var(--bar-done-complete); }
+  .task.blocked { fill: var(--bar-task-blocked); }
+  .done.blocked { fill: var(--bar-done-blocked); }
+  .task.in_review { fill: var(--bar-task-review); }
+  .done.in_review { fill: var(--bar-done-review); }
   .grip { fill: transparent; cursor: ew-resize; }
   .sum { fill: var(--summary); }
-  .sumdone { fill: #10b981; }
+  .sumdone { fill: var(--bar-sumdone); }
   .milestone { fill: var(--milestone); }
   .baseline { fill: var(--baseline); pointer-events: none; }
   .critical .task, .critical .milestone, .critical .sum { stroke: var(--critical); stroke-width: 2.5; }

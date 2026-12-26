@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app, type ViewMode } from '../lib/app.svelte'
+  import { cycleThemeMode, themeMode, type ThemeMode } from '../lib/theme'
   import type { Zoom } from '../lib/timeline'
   import Icon from './Icon.svelte'
 
@@ -7,8 +8,11 @@
   const zooms: [Zoom, string][] = [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']]
 
   let menu = $state<'columns' | 'export' | 'help' | null>(null)
+  let theme = $state<ThemeMode>(themeMode())
 
   const toggle = (name: typeof menu) => (menu = menu === name ? null : name)
+  const themeIcons: Record<ThemeMode, 'sun' | 'moon' | 'monitor'> = { light: 'sun', dark: 'moon', system: 'monitor' }
+  const switchTheme = () => (theme = cycleThemeMode())
   const save = () => app.savePrefs()
   const status = $derived(app.conflict ? 'Not saved' : app.saveFailed ? 'Save failed' : app.dirty ? 'Saving…' : 'Saved')
 </script>
@@ -70,6 +74,7 @@
       </div>
     {/if}
   </div>
+  <button class="icon" onclick={switchTheme} title="Theme: {theme} (click to cycle light, dark, system)" aria-label="Theme: {theme}"><Icon name={themeIcons[theme]} /></button>
   <button class="icon" onclick={() => (app.settingsOpen = true)} title="Project settings, calendar and custom columns" aria-label="Project settings"><Icon name="settings" /></button>
   <div class="menu">
     <button class="icon" onclick={() => toggle('help')} title="Keyboard shortcuts" aria-label="Keyboard shortcuts"><Icon name="help" /></button>
@@ -100,7 +105,7 @@
   .critical { margin: 0 6px; }
   input[type='search'] { width: 140px; }
   .menu { position: relative; }
-  .popup { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 170px; max-height: 70vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+  .popup { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 170px; max-height: 70vh; overflow: auto; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px; background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
   dl.popup { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; }
   dt { font-weight: 600; }
   dd { margin: 0; color: var(--muted); }
