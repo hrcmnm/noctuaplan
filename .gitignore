@@ -1,0 +1,7 @@
+web/node_modules/
+web/dist/
+.env
+data/**/.*.tmp-*
+internal/webui/dist/*
+!internal/webui/dist/index.html
+data/projects/

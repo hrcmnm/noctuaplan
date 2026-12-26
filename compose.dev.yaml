@@ -1,0 +1,37 @@
+name: noctuaplan-dev
+
+x-podman:
+  # keep-id cannot be combined with podman-compose's default pod. Ignored by Docker.
+  in_pod: false
+
+services:
+  api:
+    build: { context: ., dockerfile: Containerfile, target: dev-api }
+    image: noctuaplan-dev-api
+    user: "${NOCTUAPLAN_UID:-1000}:${NOCTUAPLAN_GID:-1000}"
+    # See compose.yaml. Empty unless rootless Podman sets keep-id.
+    userns_mode: "${USERNS_MODE:-}"
+    command: ["sh", "scripts/dev-api.sh"]
+    environment:
+      LISTEN_ADDR: 0.0.0.0
+      BIND_ADDRESS: 127.0.0.1
+      DATA_DIR: /data
+    volumes:
+      - .:/src:ro,z
+      - ${DATA_DIR:-./data}:/data:z
+
+  web:
+    build: { context: ., dockerfile: Containerfile, target: dev-web }
+    image: noctuaplan-dev-web
+    user: "${NOCTUAPLAN_UID:-1000}:${NOCTUAPLAN_GID:-1000}"
+    userns_mode: "${USERNS_MODE:-}"
+    command: ["/deps/node_modules/.bin/vite", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+    environment:
+      HOME: /tmp
+      API_URL: http://api:8080
+      VITE_CACHE_DIR: /tmp/vite
+    ports:
+      - "127.0.0.1:${DEV_PORT:-5173}:5173"
+    volumes:
+      - ./web:/deps/web:z
+    depends_on: [api]

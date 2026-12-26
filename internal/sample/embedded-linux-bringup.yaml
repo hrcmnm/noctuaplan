@@ -1,0 +1,483 @@
+# NoctuaPlan project file. Format: docs/file-format.md
+schema_version: 1
+project:
+  name: Embedded Linux Bringup
+  description: 'Sample project: bringing up a custom ARM board, from power rails to a release candidate.'
+  start_date: "2026-11-02"
+  currency: €
+  calendar:
+    workdays: [mon, tue, wed, thu, fri]
+    holidays:
+      - date: "2026-12-24"
+        name: Christmas Eve
+      - date: "2026-12-25"
+        name: Christmas Day
+      - date: "2026-12-31"
+        name: New Year's Eve
+      - date: "2027-01-01"
+        name: New Year's Day
+  columns:
+    - id: risk
+      name: Risk
+      type: dropdown
+      options: [Low, Medium, High]
+    - id: hw_rev
+      name: HW Rev
+      type: text
+    - id: safety
+      name: Safety Review
+      type: checkbox
+tasks:
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000001
+    name: Project initiation
+    status: complete
+    assignee: Priya
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000002
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000001
+    name: Kickoff
+    status: complete
+    assignee: Priya
+    duration: 0
+    start: "2026-11-02"
+    end: "2026-11-02"
+    percent_complete: 100
+    baseline_start: "2026-11-02"
+    baseline_end: "2026-11-02"
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000003
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000001
+    name: Requirements and BSP selection
+    status: complete
+    assignee: Priya, Marco
+    duration: 5
+    start: "2026-11-02"
+    end: "2026-11-06"
+    percent_complete: 100
+    est_cost: 4200
+    est_hours: 56
+    baseline_start: "2026-11-02"
+    baseline_end: "2026-11-06"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000002
+        type: FS
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000004
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000001
+    name: Toolchain and build host setup
+    status: complete
+    assignee: Lena
+    duration: 3
+    start: "2026-11-04"
+    end: "2026-11-06"
+    percent_complete: 100
+    est_cost: 1800
+    est_hours: 24
+    baseline_start: "2026-11-04"
+    baseline_end: "2026-11-06"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000003
+        type: SS
+        lag: 2
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000005
+    name: Hardware bring-up
+    status: complete
+    assignee: Marco
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000003
+        type: FS
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000006
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000005
+    name: Power and clocks
+    status: complete
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000007
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000006
+    name: Power rail validation
+    status: complete
+    assignee: Marco
+    duration: 4
+    start: "2026-11-09"
+    end: "2026-11-12"
+    percent_complete: 100
+    est_cost: 3200
+    est_hours: 32
+    baseline_start: "2026-11-09"
+    baseline_end: "2026-11-12"
+    custom:
+      hw_rev: A1
+      risk: Medium
+      safety: true
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000008
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000006
+    name: Clock tree verification
+    status: complete
+    assignee: Marco
+    duration: 3
+    start: "2026-11-10"
+    end: "2026-11-12"
+    percent_complete: 100
+    est_cost: 2100
+    est_hours: 24
+    baseline_start: "2026-11-10"
+    baseline_end: "2026-11-12"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000007
+        type: SS
+        lag: 1
+    custom:
+      hw_rev: A1
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000009
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000005
+    name: JTAG and serial console
+    status: complete
+    assignee: Jonas
+    duration: 2
+    start: "2026-11-13"
+    end: "2026-11-16"
+    percent_complete: 100
+    est_cost: 900
+    est_hours: 12
+    baseline_start: "2026-11-13"
+    baseline_end: "2026-11-16"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000006
+        type: FS
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000010
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000005
+    name: DDR training and memory test
+    status: complete
+    assignee: Marco, Jonas
+    duration: 8
+    start: "2026-11-17"
+    end: "2026-11-26"
+    percent_complete: 100
+    est_cost: 7400
+    est_hours: 72
+    baseline_start: "2026-11-17"
+    baseline_end: "2026-11-24"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000009
+        type: FS
+    notes: |
+      ## DDR notes
+
+      - Eye margins were marginal at **1600 MT/s** on the first pass.
+      - Rerouted `DQS1` length matching is planned for rev A2.
+
+      See the vendor tuning guide before changing drive strength.
+    custom:
+      hw_rev: A1
+      risk: High
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000011
+    name: Bootloader
+    status: in_progress
+    assignee: Jonas
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000012
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000011
+    name: U-Boot SPL port
+    status: complete
+    assignee: Jonas
+    duration: 8
+    start: "2026-11-27"
+    end: "2026-12-08"
+    percent_complete: 100
+    est_cost: 6400
+    est_hours: 64
+    baseline_start: "2026-11-25"
+    baseline_end: "2026-12-04"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000010
+        type: FS
+    custom:
+      risk: Medium
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000013
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000011
+    name: U-Boot proper and environment
+    status: complete
+    assignee: Jonas
+    duration: 5
+    start: "2026-12-09"
+    end: "2026-12-15"
+    percent_complete: 100
+    est_cost: 4000
+    est_hours: 40
+    baseline_start: "2026-12-07"
+    baseline_end: "2026-12-11"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000012
+        type: FS
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000014
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000011
+    name: Secure boot chain
+    status: blocked
+    assignee: Aisha
+    duration: 7
+    start: "2026-12-16"
+    end: "2026-12-28"
+    percent_complete: 20
+    est_cost: 8600
+    est_hours: 70
+    baseline_start: "2026-12-14"
+    baseline_end: "2026-12-22"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000013
+        type: FS
+    notes: |
+      Blocked until the signing keys arrive from the security team.
+    custom:
+      risk: High
+      safety: true
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000015
+    name: Linux kernel and BSP
+    status: in_progress
+    assignee: Lena
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000016
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000015
+    name: Device tree authoring
+    status: complete
+    assignee: Lena
+    duration: 6
+    start: "2026-12-01"
+    end: "2026-12-08"
+    percent_complete: 100
+    est_cost: 4800
+    est_hours: 48
+    baseline_start: "2026-11-27"
+    baseline_end: "2026-12-04"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000012
+        type: SS
+        lag: 2
+    custom:
+      hw_rev: A1
+      risk: Medium
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000017
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000015
+    name: Kernel port and boot to shell
+    status: complete
+    assignee: Lena, Jonas
+    duration: 5
+    start: "2026-12-16"
+    end: "2026-12-22"
+    percent_complete: 100
+    est_cost: 5200
+    est_hours: 60
+    baseline_start: "2026-12-14"
+    baseline_end: "2026-12-18"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000013
+        type: FS
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000016
+        type: FS
+    custom:
+      risk: Medium
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000015
+    name: Drivers
+    status: in_progress
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000017
+        type: FS
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000019
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+    name: Ethernet PHY
+    status: in_progress
+    assignee: Aisha
+    duration: 4
+    start: "2026-12-23"
+    end: "2026-12-30"
+    percent_complete: 10
+    est_cost: 2600
+    est_hours: 30
+    baseline_start: "2026-12-21"
+    baseline_end: "2026-12-28"
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000020
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+    name: eMMC and SD
+    status: in_progress
+    assignee: Lena
+    duration: 3
+    start: "2026-12-23"
+    end: "2026-12-29"
+    percent_complete: 10
+    est_cost: 2100
+    est_hours: 24
+    baseline_start: "2026-12-21"
+    baseline_end: "2026-12-23"
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000021
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+    name: I2C and SPI sensors
+    status: in_progress
+    assignee: Jonas
+    duration: 5
+    start: "2026-12-23"
+    end: "2027-01-04"
+    percent_complete: 5
+    est_cost: 3100
+    est_hours: 38
+    baseline_start: "2026-12-21"
+    baseline_end: "2026-12-29"
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000022
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+    name: Display pipeline
+    status: in_progress
+    assignee: Aisha
+    duration: 10
+    start: "2026-12-23"
+    end: "2027-01-11"
+    percent_complete: 5
+    est_cost: 9800
+    est_hours: 92
+    baseline_start: "2026-12-21"
+    baseline_end: "2027-01-07"
+    custom:
+      hw_rev: A2
+      risk: High
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000023
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000015
+    name: Kernel runs on target
+    status: complete
+    assignee: Lena
+    duration: 0
+    start: "2026-12-22"
+    end: "2026-12-22"
+    percent_complete: 100
+    baseline_start: "2026-12-18"
+    baseline_end: "2026-12-18"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000017
+        type: FS
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000024
+    name: Root filesystem and integration
+    status: in_progress
+    assignee: Aisha
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000025
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000024
+    name: Yocto image recipes
+    status: in_progress
+    assignee: Lena
+    duration: 8
+    start: "2026-12-16"
+    end: "2026-12-29"
+    percent_complete: 45
+    est_cost: 5600
+    est_hours: 64
+    baseline_start: "2026-12-14"
+    baseline_end: "2026-12-23"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000017
+        type: SS
+    custom:
+      risk: Medium
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000026
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000024
+    name: A/B over-the-air update
+    status: not_started
+    assignee: Aisha
+    duration: 7
+    start: "2026-12-28"
+    end: "2027-01-07"
+    est_cost: 6100
+    est_hours: 56
+    baseline_start: "2026-12-22"
+    baseline_end: "2027-01-05"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000025
+        type: FS
+        lag: -2
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000013
+        type: FS
+    custom:
+      risk: Medium
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000027
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000024
+    name: System integration tests
+    status: not_started
+    assignee: Priya, Marco
+    duration: 10
+    start: "2027-01-12"
+    end: "2027-01-25"
+    est_cost: 7900
+    est_hours: 88
+    baseline_start: "2027-01-08"
+    baseline_end: "2027-01-21"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000018
+        type: FS
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000026
+        type: FS
+    custom:
+      risk: Medium
+      safety: true
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000028
+    name: Release
+    status: not_started
+    assignee: Priya
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000029
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000028
+    name: Power and thermal characterisation
+    status: not_started
+    assignee: Marco
+    duration: 5
+    start: "2027-01-15"
+    end: "2027-01-21"
+    est_cost: 3900
+    est_hours: 40
+    baseline_start: "2027-01-13"
+    baseline_end: "2027-01-19"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000027
+        type: SS
+        lag: 3
+    custom:
+      risk: Low
+      safety: true
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000030
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000028
+    name: Documentation and handover
+    status: not_started
+    assignee: Priya
+    duration: 4
+    start: "2027-01-22"
+    end: "2027-01-27"
+    est_cost: 2200
+    est_hours: 28
+    baseline_start: "2027-01-20"
+    baseline_end: "2027-01-25"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000027
+        type: FF
+        lag: 2
+    custom:
+      risk: Low
+  - id: 0b5e1a00-7c2d-4e8f-9a41-000000000031
+    parent_id: 0b5e1a00-7c2d-4e8f-9a41-000000000028
+    name: Release candidate
+    status: not_started
+    assignee: Priya
+    duration: 0
+    start: "2027-01-27"
+    end: "2027-01-27"
+    baseline_start: "2027-01-25"
+    baseline_end: "2027-01-25"
+    predecessors:
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000014
+        type: FS
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000027
+        type: FS
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000029
+        type: FS
+      - id: 0b5e1a00-7c2d-4e8f-9a41-000000000030
+        type: FS
