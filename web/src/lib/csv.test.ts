@@ -32,7 +32,7 @@ describe('CSV', () => {
     expect(imported.tasks[2].predecessors).toEqual([{ id: imported.tasks[1].id, type: 'FS', lag: 1 }])
   })
 
-  it('reads Smartsheet-style headers, indentation and US dates, and reports problems', () => {
+  it('reads spreadsheet-style headers, indentation and US dates, and reports problems', () => {
     const { doc: d, warnings } = importCSV('Task Name,Start,Finish,Predecessors,% Complete\nTop,,,,\n  Child,1/4/2027,1/8/2027,,50%\n  Other,,,9,\n', 'X')
     expect(d.tasks[1]).toMatchObject({ parent_id: d.tasks[0].id, duration: 5, percent_complete: 50, start_no_earlier_than: '2027-01-04' })
     expect(warnings).toHaveLength(1)

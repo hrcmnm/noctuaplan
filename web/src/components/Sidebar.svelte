@@ -18,7 +18,7 @@
 
 <nav class:closed={!app.prefs.sidebar} aria-label="Projects">
   <header>
-    {#if app.prefs.sidebar}<strong>NoctuaPlan</strong>{/if}
+    {#if app.prefs.sidebar}<span class="brand"><img src="/logo.svg" alt="" width="22" height="22" /><strong>NoctuaPlan</strong></span>{/if}
     <button class="icon" onclick={toggle} aria-label="Toggle project list" title="Toggle project list"><Icon name="sidebar" /></button>
   </header>
   {#if app.prefs.sidebar}
@@ -50,6 +50,7 @@
 <style>
   nav { width: 220px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); }
   nav.closed { width: 40px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 8px 12px; }
   .closed header { padding: 8px 4px; }
   ul { flex: 1; overflow: auto; list-style: none; margin: 0; padding: 0 6px; }

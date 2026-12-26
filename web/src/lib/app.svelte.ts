@@ -530,7 +530,7 @@ class App {
     await this.flush()
     const link = document.createElement('a')
     if (format === 'csv') {
-      // The byte order mark makes Excel read the file as UTF-8.
+      // The byte order mark makes spreadsheet apps read the file as UTF-8.
       link.href = URL.createObjectURL(new Blob(['\uFEFF', exportCSV(doc, schedule)], { type: 'text/csv' }))
       link.download = `${slug}.csv`
     } else {

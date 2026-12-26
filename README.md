@@ -1,7 +1,13 @@
 # NoctuaPlan
 
-A self-hosted WBS and Gantt planner. Projects are plain YAML files on your disk.
-Nothing is loaded from the internet at runtime.
+A self-hosted, file-backed WBS and Gantt project planner. Projects are plain
+YAML files on your disk. Nothing is loaded from the internet at runtime.
+
+NoctuaPlan is free software under the [MIT License](LICENSE). It is an
+independent open-source project, not affiliated with or endorsed by any
+commercial software vendor. All product and company names that appear
+anywhere are trademarks of their respective owners and are used only to
+describe file or tool compatibility.
 
 ## Quick start
 
@@ -98,3 +104,35 @@ code 2.
 | `cmd/`, `internal/` | Go server: file format, atomic store, watcher, API |
 | `web/src/lib/` | scheduling engine (roll-ups, cascade, critical path), state |
 | `web/src/components/` | Svelte 5 grid and SVG Gantt |
+
+## License and third-party software
+
+NoctuaPlan itself is released under the [MIT License](LICENSE), copyright (c) 2026
+NoctuaPlan Contributors. The logo and colour theme are original to this project and
+fall under the same license.
+
+Open-source components, with the licenses they are distributed under. The
+"Shipped" ones end up in the container image; the image keeps their license
+texts in `/licenses`, and the frontend build writes `third-party-licenses.md`
+next to the bundle.
+
+| Component | Version | License | Role |
+| --- | --- | --- | --- |
+| [Go](https://go.dev) standard library and runtime | 1.27.5 | BSD-3-Clause | Shipped (server binary) |
+| [go.yaml.in/yaml/v3](https://github.com/yaml/go-yaml) | 3.0.6 | MIT and Apache-2.0 | Shipped (YAML files) |
+| [Svelte](https://svelte.dev) | 5.61.1 | MIT | Shipped (UI runtime) |
+| [marked](https://github.com/markedjs/marked) | 18.4.2 | MIT | Shipped (Markdown notes) |
+| [DOMPurify](https://github.com/cure53/DOMPurify) | 3.5.1 | MPL-2.0 OR Apache-2.0 | Shipped (notes sanitising) |
+| [Inter](https://rsms.me/inter/) via `@fontsource-variable/inter` | 5.3.2 | SIL OFL-1.1 | Shipped (font files) |
+| [Distroless](https://github.com/GoogleContainerTools/distroless) `static` | debian13 | Apache-2.0 (plus the licenses of the Debian files it contains) | Shipped (runtime base image) |
+| [Vite](https://vite.dev) | 8.4.4 | MIT | Build and dev only |
+| [@sveltejs/vite-plugin-svelte](https://github.com/sveltejs/vite-plugin-svelte) | 7.3.3 | MIT | Build and dev only |
+| [TypeScript](https://www.typescriptlang.org) | 6.0.3 | Apache-2.0 | Build and test only |
+| [svelte-check](https://github.com/sveltejs/language-tools) | 4.8.1 | MIT | Test only |
+| [Vitest](https://vitest.dev) | 5.1.2 | MIT | Test only |
+| [yaml](https://eemeli.org/yaml/) (JavaScript) | 2.9.1 | ISC | Test only |
+
+Build-time packages that these tools pull in are covered by `web/package-lock.json`;
+at the time of writing they are MIT, ISC, BSD-3-Clause, Apache-2.0, OFL-1.1 and
+MPL-2.0 (Lightning CSS, used by Vite, is MPL-2.0). None of them ends up in the
+shipped image except as listed above.

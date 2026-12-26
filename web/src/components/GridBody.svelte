@@ -136,10 +136,10 @@
   .diamond { width: 8px; height: 8px; background: var(--milestone); transform: rotate(45deg); }
   .pill { padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
   .not_started { background: var(--line); color: var(--text); }
-  .in_progress { background: #dbeafe; color: #1e40af; }
+  .in_progress { background: #d1fae5; color: #065f46; }
   .blocked { background: #fee2e2; color: #991b1b; }
   .in_review { background: #fef3c7; color: #92400e; }
-  .complete { background: #dcfce7; color: #166534; }
+  .complete { background: #e0e7ff; color: #3730a3; }
   .notes { border: 0; background: none; padding: 2px; color: var(--muted); opacity: 0.35; }
   .notes.has { opacity: 1; color: var(--accent); }
 </style>

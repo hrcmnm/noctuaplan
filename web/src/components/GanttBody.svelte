@@ -157,17 +157,17 @@
   .bar { cursor: grab; }
   .bar.summary { cursor: default; }
   .bar.moving { cursor: grabbing; opacity: 0.75; }
-  .task { fill: #93c5fd; }
-  .done { fill: #2563eb; }
-  .task.complete { fill: #86efac; }
-  .done.complete { fill: #16a34a; }
+  .task { fill: #a7f3d0; }
+  .done { fill: #047857; }
+  .task.complete { fill: #c7d2fe; }
+  .done.complete { fill: #4f46e5; }
   .task.blocked { fill: #fca5a5; }
   .done.blocked { fill: #dc2626; }
   .task.in_review { fill: #fcd34d; }
   .done.in_review { fill: #d97706; }
   .grip { fill: transparent; cursor: ew-resize; }
   .sum { fill: var(--summary); }
-  .sumdone { fill: #22c55e; }
+  .sumdone { fill: #10b981; }
   .milestone { fill: var(--milestone); }
   .baseline { fill: var(--baseline); pointer-events: none; }
   .critical .task, .critical .milestone, .critical .sum { stroke: var(--critical); stroke-width: 2.5; }

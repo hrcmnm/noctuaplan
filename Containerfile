@@ -41,13 +41,17 @@ FROM go-deps AS build
 COPY cmd ./cmd
 COPY internal ./internal
 COPY --from=web-build /deps/web/dist ./internal/webui/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/noctuaplan ./cmd/noctuaplan && mkdir /out/data
+COPY LICENSE /out/licenses/NoctuaPlan-LICENSE
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/noctuaplan ./cmd/noctuaplan && mkdir /out/data \
+ && d="$(go list -m -f '{{.Dir}}' go.yaml.in/yaml/v3)" && cp "$d/LICENSE" /out/licenses/go-yaml-LICENSE && cp "$d/NOTICE" /out/licenses/go-yaml-NOTICE \
+ && cp "$(go env GOROOT)/LICENSE" /out/licenses/go-LICENSE
 
 # ---- runtime --------------------------------------------------------------
 FROM ${RUNTIME_IMAGE}
-LABEL org.opencontainers.image.title="NoctuaPlan" org.noctuaplan.project="true"
+LABEL org.opencontainers.image.title="NoctuaPlan" org.opencontainers.image.licenses="MIT" org.noctuaplan.project="true"
 COPY --from=build /out/noctuaplan /noctuaplan
 COPY --from=build --chown=65532:65532 /out/data /app/data
+COPY --from=build /out/licenses /licenses
 ENV LISTEN_ADDR=0.0.0.0 PORT=8080 DATA_DIR=/app/data
 USER nonroot:nonroot
 EXPOSE 8080
