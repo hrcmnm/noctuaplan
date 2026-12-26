@@ -92,10 +92,8 @@ code 2.
   reloads within a second or two. If you had unsaved edits, you choose between
   reloading and keeping yours as a copy.
 - The format is described in [docs/file-format.md](docs/file-format.md).
-- `.yaml` is the only project file format. **Download YAML** saves a copy of
-  the open project; **Import YAML / CSV** in the sidebar opens one as a new
-  project. It can also import a spreadsheet CSV with a `Task Name` column, using
-  `WBS`, `Level` or name indentation for hierarchy.
+- `.yaml` is the only project file format. In the sidebar, **Export project**
+  downloads the open project and **Import project** opens a file as a new one.
 
 ## Layout
 

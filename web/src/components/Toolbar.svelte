@@ -64,7 +64,6 @@
       </div>
     {/if}
   </div>
-  <button onclick={() => app.export('yaml')} title="Download the project file (.yaml)"><Icon name="download" /> Download YAML</button>
   <button class="icon" onclick={switchTheme} title="Theme: {theme} (click to cycle light, dark, system)" aria-label="Theme: {theme}"><Icon name={themeIcons[theme]} /></button>
   <button class="icon" onclick={() => (app.settingsOpen = true)} title="Project settings, calendar and custom columns" aria-label="Project settings"><Icon name="settings" /></button>
   <div class="menu">

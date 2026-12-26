@@ -2,7 +2,6 @@
 // and synchronization with the files on disk.
 import { api, ApiError, type Change, type ProjectInfo } from './api'
 import { allColumns, type ColumnPrefs } from './columns'
-import { importCSV } from './csv'
 import { applyEdit, forSave, ROLLED_UP, setBaseline } from './edit'
 import { History } from './history'
 import { computeSchedule } from './schedule'
@@ -510,19 +509,9 @@ class App {
   }
 
   async importFile(file: File) {
-    if (!/\.(yaml|csv)$/i.test(file.name)) return this.toast('Choose a .yaml project file or a .csv spreadsheet.', true)
+    if (!/\.yaml$/i.test(file.name)) return this.toast('Choose a .yaml project file.', true)
     const text = await file.text()
-    const name = file.name.replace(/\.[^.]+$/, '')
-    let warnings: string[] = []
-    await this.adopt(async () => {
-      if (!/\.csv$/i.test(file.name)) return api.importArchive(text)
-      const imported = importCSV(text, name)
-      warnings = imported.warnings
-      return api.create({ document: forSave(imported.doc, computeSchedule(imported.doc)) })
-    })
-    if (warnings.length) {
-      await this.ask({ title: `Imported with ${warnings.length} warning${warnings.length === 1 ? '' : 's'}`, message: warnings.slice(0, 15).join('\n'), confirmLabel: 'OK' })
-    }
+    await this.adopt(() => api.importArchive(text))
   }
 
   async export(format: 'yaml') {

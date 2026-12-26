@@ -41,8 +41,9 @@
     </ul>
     <footer>
       <button onclick={() => app.newProject()}><Icon name="plus" /> New project</button>
-      <button onclick={() => file?.click()} title="Open a .yaml project file, or import a spreadsheet .csv"><Icon name="upload" /> Import YAML / CSV</button>
-      <input type="file" accept=".yaml,.csv" bind:this={file} onchange={picked} hidden />
+      <button onclick={() => file?.click()} title="Open a .yaml project file as a new project"><Icon name="upload" /> Import project</button>
+      <button onclick={() => app.export('yaml')} disabled={!app.doc} title="Download the open project as a .yaml file"><Icon name="download" /> Export project</button>
+      <input type="file" accept=".yaml" bind:this={file} onchange={picked} hidden />
     </footer>
   {/if}
 </nav>
