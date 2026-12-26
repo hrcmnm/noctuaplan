@@ -47,5 +47,5 @@ export const api = {
   importArchive: (text: string) => call<Saved>('POST', '/api/import', text),
   rename: (slug: string, name: string) => call<Saved>('POST', `${project(slug)}/rename`, JSON.stringify({ name })),
   remove: (slug: string) => call<void>('DELETE', project(slug)),
-  exportUrl: (slug: string, format: 'json' | 'yaml') => `${project(slug)}/export?format=${format}`,
+  exportUrl: (slug: string) => `${project(slug)}/export`,
 }

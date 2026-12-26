@@ -7,7 +7,7 @@
   const views: [ViewMode, string][] = [['split', 'Split View'], ['grid', 'Grid Only'], ['gantt', 'Gantt Only']]
   const zooms: [Zoom, string][] = [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']]
 
-  let menu = $state<'columns' | 'export' | 'help' | null>(null)
+  let menu = $state<'columns' | 'help' | null>(null)
   let theme = $state<ThemeMode>(themeMode())
 
   const toggle = (name: typeof menu) => (menu = menu === name ? null : name)
@@ -64,16 +64,7 @@
       </div>
     {/if}
   </div>
-  <div class="menu">
-    <button onclick={() => toggle('export')} aria-expanded={menu === 'export'}><Icon name="download" /> Export</button>
-    {#if menu === 'export'}
-      <div class="popup">
-        {#each ['csv', 'json', 'yaml'] as const as format (format)}
-          <button onclick={() => ((menu = null), app.export(format))}>{format.toUpperCase()}</button>
-        {/each}
-      </div>
-    {/if}
-  </div>
+  <button onclick={() => app.export('yaml')} title="Download the project file (.yaml)"><Icon name="download" /> Download YAML</button>
   <button class="icon" onclick={switchTheme} title="Theme: {theme} (click to cycle light, dark, system)" aria-label="Theme: {theme}"><Icon name={themeIcons[theme]} /></button>
   <button class="icon" onclick={() => (app.settingsOpen = true)} title="Project settings, calendar and custom columns" aria-label="Project settings"><Icon name="settings" /></button>
   <div class="menu">

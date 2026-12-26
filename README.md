@@ -92,10 +92,10 @@ code 2.
   reloads within a second or two. If you had unsaved edits, you choose between
   reloading and keeping yours as a copy.
 - The format is described in [docs/file-format.md](docs/file-format.md).
-- Export to CSV, JSON or YAML from the toolbar; import from the sidebar.
-  CSV uses row numbers for predecessors and `WBS`, a `Level` column or name
-  indentation for hierarchy. CSV does not carry the calendar, project settings
-  or custom column types (imported custom columns become text).
+- `.yaml` is the only project file format. **Download YAML** saves a copy of
+  the open project; **Import YAML / CSV** in the sidebar opens one as a new
+  project. It can also import a spreadsheet CSV with a `Task Name` column, using
+  `WBS`, `Level` or name indentation for hierarchy.
 
 ## Layout
 

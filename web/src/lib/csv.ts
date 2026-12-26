@@ -1,7 +1,7 @@
 import { isISODate, toDay, today, toISO } from './calendar'
 import { applyEdit, refsFor } from './edit'
-import { formatPredecessors, parsePredecessors } from './predecessors'
-import { computeSchedule, type Schedule } from './schedule'
+import { parsePredecessors } from './predecessors'
+import { computeSchedule } from './schedule'
 import { newId } from './tree'
 import { STATUSES, STATUS_LABELS, WEEKDAYS, type CustomColumn, type Doc, type Task } from './types'
 
@@ -53,22 +53,6 @@ export function toCSV(rows: (string | number | boolean)[][]): string {
     )
     .join('\r\n')
     .concat('\r\n')
-}
-
-const HEADERS = ['Row', 'WBS', 'Task Name', 'Status', 'Assignee', 'Duration', 'Start Date', 'End Date', 'Predecessors', '% Complete', 'Est. Cost', 'Est. Hours', 'Baseline Start', 'Baseline End', 'Notes']
-
-export function exportCSV(doc: Doc, schedule: Schedule): string {
-  const columns = doc.project.columns ?? []
-  const rows = doc.tasks.map((t) => {
-    const c = schedule.tasks.get(t.id)!
-    return [
-      c.row, c.wbs, t.name, STATUS_LABELS[t.status], t.assignee ?? '', c.duration, c.start, c.end,
-      formatPredecessors(t.predecessors, (id) => schedule.tasks.get(id)?.row),
-      c.percent, c.cost, c.hours, c.baselineStart ?? '', c.baselineEnd ?? '', t.notes ?? '',
-      ...columns.map((col) => t.custom?.[col.id] ?? ''),
-    ]
-  })
-  return toCSV([[...HEADERS, ...columns.map((c) => c.name)], ...rows])
 }
 
 const ALIASES: Record<string, string[]> = {

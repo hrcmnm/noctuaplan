@@ -2,7 +2,7 @@
 // and synchronization with the files on disk.
 import { api, ApiError, type Change, type ProjectInfo } from './api'
 import { allColumns, type ColumnPrefs } from './columns'
-import { exportCSV, importCSV } from './csv'
+import { importCSV } from './csv'
 import { applyEdit, forSave, ROLLED_UP, setBaseline } from './edit'
 import { History } from './history'
 import { computeSchedule } from './schedule'
@@ -510,6 +510,7 @@ class App {
   }
 
   async importFile(file: File) {
+    if (!/\.(yaml|csv)$/i.test(file.name)) return this.toast('Choose a .yaml project file or a .csv spreadsheet.', true)
     const text = await file.text()
     const name = file.name.replace(/\.[^.]+$/, '')
     let warnings: string[] = []
@@ -524,21 +525,14 @@ class App {
     }
   }
 
-  async export(format: 'csv' | 'json' | 'yaml') {
+  async export(format: 'yaml') {
     const { slug, doc, schedule } = this
     if (!slug || !doc || !schedule) return
     await this.flush()
     const link = document.createElement('a')
-    if (format === 'csv') {
-      // The byte order mark makes spreadsheet apps read the file as UTF-8.
-      link.href = URL.createObjectURL(new Blob(['\uFEFF', exportCSV(doc, schedule)], { type: 'text/csv' }))
-      link.download = `${slug}.csv`
-    } else {
-      link.href = api.exportUrl(slug, format)
-      link.download = `${slug}.${format}`
-    }
+    link.href = api.exportUrl(slug)
+    link.download = `${slug}.yaml`
     link.click()
-    if (format === 'csv') setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }
 }
 

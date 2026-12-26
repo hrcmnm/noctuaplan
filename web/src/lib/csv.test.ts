@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exportCSV, importCSV, parseCSV, toCSV } from './csv'
-import { dep, doc, task } from './fixtures'
-import { computeSchedule } from './schedule'
+import { importCSV, parseCSV, toCSV } from './csv'
 
 describe('CSV', () => {
   it('parses quoting, BOM, CRLF and semicolons', () => {
@@ -13,23 +11,12 @@ describe('CSV', () => {
     expect(toCSV([['=1+1', '@x', -2]])).toBe("'=1+1,'@x,-2\r\n")
   })
 
-  it('round-trips hierarchy, dependencies, values and custom columns', () => {
-    const original = doc([
-      task('p', { name: 'Phase' }),
-      task('a', { parent_id: 'p', name: '=cmd', duration: 3, est_cost: 12.5, assignee: 'Ann', status: 'in_review', notes: 'two\nlines', custom: { r: 'High' } }),
-      task('b', { parent_id: 'p', name: 'B', duration: 0, predecessors: [dep('a', 'FS', 1)] }),
-      task('c', { name: 'C', start_no_earlier_than: '2027-02-01' }),
-    ])
-    original.project.columns = [{ id: 'r', name: 'Risk', type: 'text' }]
-    const before = computeSchedule(original)
-    const { doc: imported, warnings } = importCSV(exportCSV(original, before), 'Copy')
+  it('imports hierarchy, dependencies, values and custom columns', () => {
+    const { doc: d, warnings } = importCSV('Row,WBS,Task Name,Status,Assignee,Duration,Predecessors,Notes,Risk\r\n1,1,Phase,,,,,,\r\n2,1.1,\'=cmd,In Review,Ann,3,,"two\nlines",High\r\n3,1.2,B,,,0,2FS+1d,,\r\n', 'Copy')
     expect(warnings).toEqual([])
-    const after = computeSchedule(imported)
-    const view = (s: typeof before) => [...s.tasks.values()].map((c) => [c.wbs, c.start, c.end, c.duration, c.cost])
-    expect(view(after)).toEqual(view(before))
-    expect(imported.tasks[1]).toMatchObject({ name: '=cmd', assignee: 'Ann', status: 'in_review', notes: 'two\nlines' })
-    expect(Object.values(imported.tasks[1].custom!)).toEqual(['High'])
-    expect(imported.tasks[2].predecessors).toEqual([{ id: imported.tasks[1].id, type: 'FS', lag: 1 }])
+    expect(d.tasks[1]).toMatchObject({ parent_id: d.tasks[0].id, name: '=cmd', assignee: 'Ann', status: 'in_review', duration: 3, notes: 'two\nlines' })
+    expect(Object.values(d.tasks[1].custom!)).toEqual(['High'])
+    expect(d.tasks[2].predecessors).toEqual([{ id: d.tasks[1].id, type: 'FS', lag: 1 }])
   })
 
   it('reads spreadsheet-style headers, indentation and US dates, and reports problems', () => {

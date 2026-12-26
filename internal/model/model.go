@@ -1,10 +1,9 @@
 // Package model defines the NoctuaPlan project file format (schema version 1),
-// its validation rules and its deterministic YAML/JSON serialization.
+// its validation rules and its deterministic YAML serialization.
 package model
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -135,16 +134,6 @@ func Encode(doc *Document) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
-}
-
-// EncodeJSON produces the indented JSON archive form.
-func EncodeJSON(doc *Document) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	err := enc.Encode(doc)
-	return buf.Bytes(), err
 }
 
 func validDate(s string) bool {

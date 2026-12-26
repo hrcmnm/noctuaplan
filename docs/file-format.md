@@ -1,7 +1,7 @@
 # NoctuaPlan project file format, schema version 1
 
 One project is one UTF-8 YAML file: `data/projects/<slug>.yaml`. The slug is
-derived from the project name. JSON with the same keys can be imported.
+derived from the project name.
 
 ```yaml
 schema_version: 1

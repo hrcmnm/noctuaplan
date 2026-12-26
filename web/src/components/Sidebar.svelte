@@ -41,8 +41,8 @@
     </ul>
     <footer>
       <button onclick={() => app.newProject()}><Icon name="plus" /> New project</button>
-      <button onclick={() => file?.click()} title="CSV, JSON or YAML"><Icon name="upload" /> Import</button>
-      <input type="file" accept=".csv,.json,.yaml,.yml" bind:this={file} onchange={picked} hidden />
+      <button onclick={() => file?.click()} title="Open a .yaml project file, or import a spreadsheet .csv"><Icon name="upload" /> Import YAML / CSV</button>
+      <input type="file" accept=".yaml,.csv" bind:this={file} onchange={picked} hidden />
     </footer>
   {/if}
 </nav>

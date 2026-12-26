@@ -229,30 +229,14 @@ func (s *Server) remove(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) export(w http.ResponseWriter, r *http.Request) {
-	slug, format := r.PathValue("slug"), r.URL.Query().Get("format")
-	var data []byte
-	var err error
-	contentType := "application/yaml"
-	switch format {
-	case "", "yaml":
-		format = "yaml"
-		data, _, err = s.cfg.Store.Read(slug)
-	case "json":
-		contentType = "application/json"
-		var doc *model.Document
-		if doc, _, err = s.cfg.Store.Load(slug); err == nil {
-			data, err = model.EncodeJSON(doc)
-		}
-	default:
-		fail(w, http.StatusBadRequest, "format must be yaml or json")
-		return
-	}
+	slug := r.PathValue("slug")
+	data, _, err := s.cfg.Store.Read(slug)
 	if err != nil {
 		failErr(w, err)
 		return
 	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", slug+"."+format))
+	w.Header().Set("Content-Type", "application/yaml")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", slug+".yaml"))
 	_, _ = w.Write(data)
 }
 

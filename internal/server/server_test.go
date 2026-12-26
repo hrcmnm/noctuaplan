@@ -57,7 +57,7 @@ func TestProjectLifecycle(t *testing.T) {
 	if w := call(h, "PUT", "/api/projects/demo", doc, map[string]string{"If-Match": p.Rev}); w.Code != 409 {
 		t.Errorf("stale write = %d", w.Code)
 	}
-	exported := call(h, "GET", "/api/projects/demo/export?format=json", "", nil)
+	exported := call(h, "GET", "/api/projects/demo/export", "", nil)
 	if w := call(h, "POST", "/api/import", exported.Body.String(), nil); w.Code != 201 || !strings.Contains(w.Body.String(), `"demo-2"`) {
 		t.Errorf("import = %d %s", w.Code, w.Body)
 	}

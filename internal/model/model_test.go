@@ -81,17 +81,6 @@ func TestEncodeIsDeterministicAndRoundTrips(t *testing.T) {
 	}
 }
 
-func TestJSONArchiveImports(t *testing.T) {
-	doc, _ := Decode([]byte(minimal))
-	data, err := EncodeJSON(doc)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Decode(data); err != nil {
-		t.Fatalf("%v\n%s", err, data)
-	}
-}
-
 func TestDecodeRejects(t *testing.T) {
 	cases := map[string][2]string{
 		"unknown key":      {"name: Demo", "name: Demo\n  colour: red"},
