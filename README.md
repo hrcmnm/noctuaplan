@@ -19,9 +19,6 @@ git clone <repository> noctuaplan && cd noctuaplan
 make up          # http://localhost:8080
 ```
 
-On first start a sample project, *Embedded Linux Bringup*, is created in
-`data/projects/`.
-
 | Command | |
 | --- | --- |
 | `make` | list all targets |
@@ -36,6 +33,9 @@ On first start a sample project, *Embedded Linux Bringup*, is created in
 
 `make clean` leaves Docker's shared BuildKit cache alone, because it also holds
 other projects' layers; `docker builder prune` clears it.
+
+`make up` starts with no projects. `make dev` and the test suite seed a sample
+project into an empty data directory (`SEED_SAMPLE=1`).
 
 ## Podman
 

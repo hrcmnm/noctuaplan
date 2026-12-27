@@ -68,14 +68,14 @@ func TestAPILifecycle(t *testing.T) {
 		t.Fatalf("list = %v", list)
 	}
 
-	// First boot: an empty data directory receives the sample, once.
+	// First boot with seeding enabled: an empty data directory receives the sample, once.
 	for range 2 {
 		if err := sample.Seed(f.st); err != nil {
 			t.Fatal(err)
 		}
 	}
 	list := decode[[]store.Info](t, expect(t, call(f.h, "GET", "/api/projects", "", nil), 200))
-	if len(list) != 1 || list[0].Slug != "embedded-linux-bringup" || list[0].Error != "" {
+	if len(list) != 1 || list[0].Slug != "sample-project" || list[0].Error != "" {
 		t.Fatalf("list = %+v", list)
 	}
 

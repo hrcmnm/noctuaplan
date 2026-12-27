@@ -35,8 +35,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("cannot open data directory (is it writable by this user?): %v", err)
 	}
-	if err := sample.Seed(st); err != nil {
-		log.Fatalf("cannot create the sample project: %v", err)
+	if os.Getenv("SEED_SAMPLE") == "1" {
+		if err := sample.Seed(st); err != nil {
+			log.Fatalf("cannot create the sample project: %v", err)
+		}
 	}
 	app := server.New(server.Config{Store: st, Web: webui.Files(), AllowedHosts: allowedHosts()})
 

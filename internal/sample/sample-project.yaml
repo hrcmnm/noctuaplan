@@ -1,7 +1,7 @@
 # NoctuaPlan project file. Format: docs/file-format.md
 schema_version: 1
 project:
-  name: Embedded Linux Bringup
+  name: Sample Project
   description: 'Sample project: bringing up a custom ARM board, from power rails to a release candidate.'
   start_date: "2026-11-02"
   currency: €

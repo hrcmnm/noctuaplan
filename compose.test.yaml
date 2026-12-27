@@ -14,6 +14,7 @@ services:
     environment:
       BIND_ADDRESS: 0.0.0.0
       ALLOWED_HOSTS: noctuaplan
+      SEED_SAMPLE: "1"
     volumes:
       - ${E2E_DATA:?run through make test-e2e}:/app/data:z
     read_only: true

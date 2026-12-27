@@ -32,7 +32,7 @@ func TestSeedOnlyWhenEmpty(t *testing.T) {
 		}
 	}
 	slugs, _ := s.Slugs()
-	if len(slugs) != 1 || slugs[0] != "embedded-linux-bringup" {
+	if len(slugs) != 1 || slugs[0] != "sample-project" {
 		t.Errorf("slugs = %v", slugs)
 	}
 }

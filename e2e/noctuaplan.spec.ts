@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { bar, cell, dragBar, expect, loadPlan, readProject, row, saved, test } from './fixtures'
 
 test('first boot seeds the sample, and new work survives a reload and is on disk', async ({ page }) => {
-  expect((await readProject('embedded-linux-bringup')).tasks.length).toBeGreaterThan(20)
+  expect((await readProject('sample-project')).tasks.length).toBeGreaterThan(20)
 
   await page.goto('/')
   await page.getByRole('button', { name: 'New project' }).click()

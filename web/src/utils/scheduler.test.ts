@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import sample from '../../../internal/sample/embedded-linux-bringup.yaml?raw'
+import sample from '../../../internal/sample/sample-project.yaml?raw'
 import { forSave, setBaseline } from '../lib/edit'
 import { remove } from '../lib/tree'
 import { dep, doc, run, task } from '../lib/fixtures'

@@ -1,4 +1,4 @@
-// Package sample holds the project created on first boot.
+// Package sample holds the sample project used in development and tests.
 package sample
 
 import (
@@ -8,7 +8,7 @@ import (
 	"noctuaplan/internal/store"
 )
 
-//go:embed embedded-linux-bringup.yaml
+//go:embed sample-project.yaml
 var data []byte
 
 // Seed creates the sample project if the store has no projects at all.

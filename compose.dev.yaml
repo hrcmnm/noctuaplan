@@ -16,6 +16,7 @@ services:
       LISTEN_ADDR: 0.0.0.0
       BIND_ADDRESS: 127.0.0.1
       DATA_DIR: /data
+      SEED_SAMPLE: "1"
     volumes:
       - .:/src:ro,z
       - ${DATA_DIR:-./data}:/data:z
