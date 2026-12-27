@@ -75,3 +75,40 @@ export async function dragBar(page: Page, name: string, days: number) {
   await page.mouse.move(x + days * 28, y, { steps: 8 })
   await page.mouse.up()
 }
+
+export interface SavedFile {
+  name: string
+  text: string
+}
+
+export async function mockSaveFilePicker(page: Page) {
+  await page.addInitScript(() => {
+    const state = window as unknown as {
+      __noctuaplanSaved: { name: string; text: string }[]
+      showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<{
+        createWritable(): Promise<{ write(data: string | Blob): Promise<void>; close(): Promise<void> }>
+      }>
+    }
+    state.__noctuaplanSaved = []
+    state.showSaveFilePicker = async (options) => ({
+      createWritable: async () => ({
+        write: async (data) => {
+          state.__noctuaplanSaved.push({ name: options?.suggestedName ?? '', text: typeof data === 'string' ? data : await data.text() })
+        },
+        close: async () => {},
+      }),
+    })
+  })
+}
+
+export const savedFiles = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __noctuaplanSaved: { name: string; text: string }[] }).__noctuaplanSaved)
+
+export async function exportProject(page: Page, format: RegExp): Promise<SavedFile> {
+  await page.getByRole('button', { name: 'Export project' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('radio', { name: format }).check()
+  await dialog.getByRole('button', { name: 'Export' }).click()
+  await expect.poll(async () => (await savedFiles(page)).length).toBeGreaterThan(0)
+  return (await savedFiles(page)).at(-1)!
+}

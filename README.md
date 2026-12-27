@@ -112,7 +112,11 @@ code 2.
   reloading and keeping yours as a copy.
 - The format is described in [docs/file-format.md](docs/file-format.md).
 - `.yaml` is the only project file format. In the sidebar, **Export project**
-  downloads the open project and **Import project** opens a file as a new one.
+  asks for a format (project YAML or HTML report) and then where to
+  save it; **Import project** opens a file as a new one.
+- The HTML report is a single self-contained, interactive file with the project
+  summary, task grid, Gantt chart, notes, filters, column picker and calendar
+  details.
 
 ## Layout
 

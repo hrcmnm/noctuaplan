@@ -4,17 +4,27 @@ import { api, ApiError, type Change, type ProjectInfo } from './api'
 import { allColumns, type ColumnPrefs } from './columns'
 import { applyEdit, forSave, ROLLED_UP, setBaseline } from './edit'
 import { History } from './history'
+import { saveFile } from './save'
 import { computeSchedule } from './schedule'
+import { exportHTML } from '../utils/htmlExport'
+import { renderMarkdown } from './markdown'
 import type { Zoom } from './timeline'
 import { indent, insertBelow, move, outdent, remove, type DropPosition } from './tree'
 import type { Doc } from './types'
 
 export type ViewMode = 'split' | 'grid' | 'gantt'
 
+export interface DialogChoice {
+  value: string
+  label: string
+  description?: string
+}
+
 export interface DialogRequest {
   title: string
   message?: string
   input?: string
+  choices?: DialogChoice[]
   confirmLabel: string
   danger?: boolean
   resolve: (value: string | null) => void
@@ -514,14 +524,45 @@ class App {
     await this.adopt(() => api.importArchive(text))
   }
 
-  async export(format: 'yaml') {
+  async export() {
     const { slug, doc, schedule } = this
     if (!slug || !doc || !schedule) return
     await this.flush()
-    const link = document.createElement('a')
-    link.href = api.exportUrl(slug)
-    link.download = `${slug}.yaml`
-    link.click()
+    const format = await this.ask({
+      title: 'Export project',
+      message: 'Choose a format. You will pick where to save the file next.',
+      choices: [
+        { value: 'yaml', label: 'Project file (.yaml)', description: 'NoctuaPlan project that can be imported again.' },
+        { value: 'html', label: 'HTML report', description: 'Single self-contained interactive report with grid, Gantt and notes.' },
+      ],
+      confirmLabel: 'Export',
+    })
+    if (format !== 'yaml' && format !== 'html') return
+    try {
+      if (format === 'yaml') {
+        await saveFile({
+          name: `${slug}.yaml`,
+          mime: 'text/yaml',
+          description: 'NoctuaPlan project',
+          extensions: ['.yaml'],
+          content: async () => {
+            const res = await fetch(api.exportUrl(slug))
+            if (!res.ok) throw new ApiError(res.status, `Could not export the project (${res.status}).`)
+            return res.text()
+          },
+        })
+      } else {
+        await saveFile({
+          name: `${slug}.html`,
+          mime: 'text/html',
+          description: 'HTML report',
+          extensions: ['.html'],
+          content: () => exportHTML(doc, schedule, { renderNotes: renderMarkdown, columnPrefs: this.prefs.columns }),
+        })
+      }
+    } catch (e) {
+      this.toast(message(e), true)
+    }
   }
 }
 

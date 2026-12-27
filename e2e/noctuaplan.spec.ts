@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises'
-import { bar, cell, dragBar, expect, loadPlan, readProject, row, saved, test } from './fixtures'
+import { bar, cell, dragBar, expect, exportProject, mockSaveFilePicker, loadPlan, readProject, row, saved, test } from './fixtures'
 
 test('first boot seeds the sample, and new work survives a reload and is on disk', async ({ page }) => {
   expect((await readProject('sample-project')).tasks.length).toBeGreaterThan(20)
@@ -79,13 +78,43 @@ test('a baseline stays put when a task moves, and Ctrl+Z restores everything', a
   await expect.poll(async () => (await readProject(slug)).text).toBe(original)
 })
 
-test('Export project downloads exactly the file on disk', async ({ page }) => {
+test('Export HTML saves an interactive self-contained report', async ({ page }) => {
+  await mockSaveFilePicker(page)
+  const slug = await loadPlan(page, 'HTML report')
+  const file = await exportProject(page, /HTML report/)
+  expect(file.name).toBe(`${slug}.html`)
+  const html = file.text
+  expect(html).toContain('<title>HTML report · NoctuaPlan</title>')
+  expect(html).toContain('id="noctuaplan-data"')
+  expect(html).not.toMatch(/<script[^>]+src=/)
+
+  const viewer = await page.context().newPage()
+  await viewer.setContent(html)
+  await expect(viewer.locator('table.grid tbody tr')).toHaveCount(4)
+  await expect(viewer.locator('svg.gantt g.bar[data-task="Design"]')).toHaveCount(1)
+
+  await viewer.getByRole('button', { name: 'Grid Only' }).click()
+  await expect(viewer.locator('#workspace')).toHaveClass(/view-grid/)
+
+  await viewer.locator('tr[data-id="design"] [data-notes]').click()
+  await expect(viewer.locator('#notes-drawer')).toBeVisible()
+  await expect(viewer.locator('#notes-body')).toContainText('Line one, with a comma')
+  await viewer.locator('#close-notes').click()
+  await expect(viewer.locator('#notes-drawer')).toBeHidden()
+
+  await viewer.getByRole('checkbox', { name: 'Highlight Critical Path' }).check()
+  await expect(viewer.locator('svg.gantt g.bar[data-task="Design"]')).toHaveClass(/critical/)
+  await viewer.getByRole('searchbox', { name: 'Filter tasks' }).fill('Build')
+  await expect(viewer.locator('table.grid tbody tr')).toHaveCount(2)
+  await viewer.close()
+})
+
+test('Export project saves exactly the file on disk', async ({ page }) => {
+  await mockSaveFilePicker(page)
   const slug = await loadPlan(page, 'Export check')
-  const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export project' }).click()
-  const file = await download
-  expect(file.suggestedFilename()).toBe(`${slug}.yaml`)
-  expect(await readFile(await file.path(), 'utf8')).toBe((await readProject(slug)).text)
+  const file = await exportProject(page, /Project file/)
+  expect(file.name).toBe(`${slug}.yaml`)
+  expect(file.text).toBe((await readProject(slug)).text)
 })
 
 for (const [theme, background] of [['dark', 'rgb(30, 30, 30)'], ['light', 'rgb(255, 255, 255)']]) {
