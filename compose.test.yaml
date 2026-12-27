@@ -1,0 +1,38 @@
+# The end-to-end test stack, used by `make test-e2e`. It publishes no ports, has
+# no route to the internet and writes only to the temporary E2E_DATA directory.
+name: noctuaplan-test
+
+x-podman:
+  in_pod: false
+
+services:
+  noctuaplan:
+    build: { context: ., dockerfile: Containerfile }
+    image: noctuaplan-e2e-app
+    user: "${NOCTUAPLAN_UID:-1000}:${NOCTUAPLAN_GID:-1000}"
+    userns_mode: "${USERNS_MODE:-}"
+    environment:
+      BIND_ADDRESS: 0.0.0.0
+      ALLOWED_HOSTS: noctuaplan
+    volumes:
+      - ${E2E_DATA:?run through make test-e2e}:/app/data:z
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  e2e:
+    build: { context: ., dockerfile: Containerfile.test }
+    image: noctuaplan-e2e-runner
+    user: "${NOCTUAPLAN_UID:-1000}:${NOCTUAPLAN_GID:-1000}"
+    userns_mode: "${USERNS_MODE:-}"
+    environment:
+      BASE_URL: http://noctuaplan:8080
+    volumes:
+      - ${E2E_DATA:?run through make test-e2e}:/data:z
+      - ./test-results:/results:z
+    shm_size: 1gb
+    depends_on: [noctuaplan]
+
+networks:
+  default:
+    internal: true

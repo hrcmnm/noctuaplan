@@ -1,0 +1,8 @@
+# Runner for the end-to-end tests: headless Chromium plus the specs in ./e2e.
+FROM mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+WORKDIR /e2e
+COPY e2e/package.json e2e/package-lock.json e2e/.npmrc ./
+RUN npm ci --no-update-notifier
+COPY e2e/ ./
+ENV HOME=/tmp
+CMD ["node_modules/.bin/playwright", "test"]

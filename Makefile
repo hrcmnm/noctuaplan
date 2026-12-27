@@ -29,14 +29,15 @@ endif
 
 COMPOSE := $(COMPOSE_CMD) $(FILES)
 DEV := $(COMPOSE_CMD) $(DEV_FILES)
+E2E := $(COMPOSE_CMD) -f compose.test.yaml
 # The host directory mounted as /app/data: DATA_DIR from the environment, else
 # from .env, else ./data (the same precedence Compose uses).
 DATA_SOURCE = dir="$${DATA_DIR-$$(sed -n 's/^DATA_DIR=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}"; realpath -m "$${dir:-./data}"
 
-.PHONY: help build up run down stop restart logs dev test test-go test-web clean clean-data
+.PHONY: help build up run down stop restart logs dev test test-go test-web test-e2e test-all clean clean-data
 
 help: ## Print the available targets
-	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  make %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-z0-9-]+:.*## / {printf "  make %-11s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the production image
 	$(COMPOSE) build
@@ -74,22 +75,32 @@ dev: ## Hot-reload development servers in containers (Ctrl+C stops)
 	@echo "Open the Vite URL: http://localhost:$${DEV_PORT:-$$(sed -n 's/^DEV_PORT=//p' .env 2>/dev/null | grep . || echo 5173)}"
 	$(DEV) up --build
 
-test: test-go test-web ## Run all unit tests and static checks in containers
+test: test-go test-web ## Run unit, integration and component tests with coverage
 
 test-go:
 	$(ENGINE) build -f Containerfile --target test-go -t noctuaplan-test-go .
-	$(ENGINE) run --rm noctuaplan-test-go
+	$(ENGINE) run --rm --network none noctuaplan-test-go
 
 test-web:
 	$(ENGINE) build -f Containerfile --target test-web -t noctuaplan-test-web .
-	$(ENGINE) run --rm noctuaplan-test-web
+	$(ENGINE) run --rm --network none noctuaplan-test-web
+
+test-e2e: ## Run the browser tests against a throwaway NoctuaPlan
+	@mkdir -p test-results
+	@export E2E_DATA="$$(mktemp -d)"; \
+	trap '$(E2E) down -v >/dev/null 2>&1; rm -rf "$$E2E_DATA"' EXIT; trap 'exit 130' INT TERM; \
+	$(E2E) build && $(E2E) up -d noctuaplan && $(E2E) run --rm e2e
+
+test-all: ## Run test, then test-e2e
+	@$(MAKE) --no-print-directory test
+	@$(MAKE) --no-print-directory test-e2e
 
 clean: ## Remove containers, images and local build output (never ./data)
 	-$(COMPOSE) down --remove-orphans
 	-$(DEV) down --remove-orphans
-	-$(ENGINE) image rm -f noctuaplan:latest noctuaplan-dev-api noctuaplan-dev-web noctuaplan-test-go noctuaplan-test-web
+	-$(ENGINE) image rm -f noctuaplan:latest noctuaplan-dev-api noctuaplan-dev-web noctuaplan-test-go noctuaplan-test-web noctuaplan-e2e-app noctuaplan-e2e-runner
 	-$(ENGINE) image prune -f --filter label=org.noctuaplan.project=true
-	rm -rf web/node_modules web/dist
+	rm -rf web/node_modules web/dist e2e/node_modules test-results
 
 clean-data: ## Delete ALL project files, after confirmation
 	@dir="$$($(DATA_SOURCE))"; \

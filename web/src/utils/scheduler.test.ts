@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import sample from '../../../internal/sample/embedded-linux-bringup.yaml?raw'
-import { forSave } from './edit'
-import { dep, doc, run, task } from './fixtures'
-import { computeSchedule } from './schedule'
-import type { Doc } from './types'
+import { forSave, setBaseline } from '../lib/edit'
+import { remove } from '../lib/tree'
+import { dep, doc, run, task } from '../lib/fixtures'
+import { computeSchedule } from '../lib/schedule'
+import type { Doc } from '../lib/types'
 
 describe('dependency cascade', () => {
   it('computes each relationship type with lag and lead', () => {
@@ -149,6 +150,71 @@ describe('critical path method', () => {
 
   it('never reports negative float', () => {
     for (const c of s.tasks.values()) expect(c.float).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('calendars and dependency graphs', () => {
+  it('applies lag and lead in working days across weekends and holidays', () => {
+    // Fri 8 Jan is a holiday, so the predecessor runs Mon 4 to Thu 7.
+    const { t } = run(doc([
+      task('a', { duration: 4 }),
+      task('lag', { predecessors: [dep('a', 'FS', 2)] }),
+      task('lead', { predecessors: [dep('a', 'FS', -1)] }),
+    ], ['2027-01-08']))
+    expect(t('a').end).toBe('2027-01-07')
+    expect(t('lag').start).toBe('2027-01-13')
+    expect(t('lead').start).toBe('2027-01-07')
+  })
+
+  it('honours a custom workweek', () => {
+    const d = doc([task('a', { duration: 3 }), task('b', { predecessors: [dep('a')] })])
+    d.project.calendar.workdays = ['sat', 'sun']
+    const { t } = run(d)
+    expect([t('a').start, t('a').end, t('b').start]).toEqual(['2027-01-09', '2027-01-16', '2027-01-17'])
+  })
+
+  it('takes the latest of several predecessors in a diamond', () => {
+    const { t } = run(doc([
+      task('a'),
+      task('quick', { duration: 1, predecessors: [dep('a')] }),
+      task('slow', { duration: 4, predecessors: [dep('a')] }),
+      task('join', { predecessors: [dep('quick'), dep('slow')] }),
+    ]))
+    expect(t('join').start).toBe('2027-01-11')
+    expect([t('quick').float, t('slow').float, t('join').float]).toEqual([3, 0, 0])
+  })
+
+  it('breaks a three-task loop once and schedules the rest', () => {
+    const { s, t } = run(doc([
+      task('a', { predecessors: [dep('c')] }),
+      task('b', { predecessors: [dep('a')] }),
+      task('c', { predecessors: [dep('b')] }),
+      task('d', { predecessors: [dep('c')] }),
+    ]))
+    expect(s.ignored).toHaveLength(1)
+    expect(s.links).toHaveLength(3)
+    expect(t('d').start > t('c').end).toBe(true)
+  })
+})
+
+describe('baselines and parents that lose their children', () => {
+  it('captures leaf dates, which later schedule changes leave alone', () => {
+    const d = doc([task('p'), task('a', { parent_id: 'p', duration: 2 }), task('b', { parent_id: 'p', predecessors: [dep('a')] })])
+    setBaseline(d, computeSchedule(d))
+    d.tasks[1].duration = 5
+    const { t } = run(d)
+    expect([t('b').baselineStart, t('b').start]).toEqual(['2027-01-06', '2027-01-11'])
+    expect([t('p').baselineEnd, t('p').end]).toEqual(['2027-01-06', '2027-01-11'])
+  })
+
+  it('turns an emptied parent back into an ordinary task', () => {
+    const d = doc([task('p'), task('a', { parent_id: 'p', duration: 7, est_cost: 3 })])
+    d.tasks = remove(d.tasks, new Set(['a']))
+    expect(run(d).t('p')).toMatchObject({ summary: false, duration: 1, cost: 0, start: '2027-01-04', end: '2027-01-04' })
+  })
+
+  it('computes an empty project', () => {
+    expect(computeSchedule(doc([]))).toMatchObject({ links: [], ignored: [], start: '2027-01-04', end: '2027-01-04' })
   })
 })
 

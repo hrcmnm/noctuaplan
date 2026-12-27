@@ -5,3 +5,5 @@ data/**/.*.tmp-*
 internal/webui/dist/*
 !internal/webui/dist/index.html
 data/projects/
+test-results/
+e2e/node_modules/

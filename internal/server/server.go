@@ -61,6 +61,7 @@ func (s *Server) Publish(c store.Change) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.health)
+	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/projects", s.list)
 	mux.HandleFunc("POST /api/projects", s.create)
 	mux.HandleFunc("POST /api/import", s.importFile)

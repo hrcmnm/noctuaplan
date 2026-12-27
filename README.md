@@ -28,7 +28,9 @@ On first start a sample project, *Embedded Linux Bringup*, is created in
 | `make up` / `make down` | start / stop; `./data` is never touched |
 | `make logs`, `make restart` | follow logs, restart |
 | `make dev` | hot reload at http://localhost:5173 |
-| `make test` | Go and TypeScript tests, formatting and type checks |
+| `make test` | unit, integration and component tests with coverage, formatting and type checks |
+| `make test-e2e` | browser tests in headless Chromium |
+| `make test-all` | both of the above |
 | `make clean` | remove containers, images and local build output |
 | `make clean-data` | delete all projects (asks first) |
 
@@ -61,7 +63,24 @@ Use the same `ENGINE` for later commands (`down`, `logs`, `clean`, ...), or
   `compose.yaml`, or use a Quadlet unit.
 - Rootless Podman cannot publish ports below 1024 by default.
 
-## Configuration
+## Testing
+
+Everything runs in containers. Building the test images downloads pinned
+packages; the tests themselves run without network access and never touch
+`./data`.
+
+| Layer | Where | Runner |
+| --- | --- | --- |
+| File format, atomic writes, conflicts, HTTP API | `cmd/`, `internal/` | `go test -race -cover` |
+| WBS, scheduling, critical path, seeded fuzz | `web/src/lib/`, `web/src/utils/` | Vitest |
+| Cell editing, shortcuts, columns, filters, theme | `web/src/components/` | Vitest, Testing Library, jsdom |
+| The built app in a real browser | `e2e/` | Playwright, headless Chromium |
+
+`make test-e2e` starts a throwaway NoctuaPlan on a temporary data directory and
+an internal network, using `compose.test.yaml` and `Containerfile.test`. Every
+browser test fails on a console error, an uncaught error or a request to another
+origin. Screenshots and traces of failures are written to `test-results/`.
+
 
 Copy `.env.example` to `.env`. NoctuaPlan has **no login**, so it listens on
 `127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` only on a network where everyone may
@@ -129,8 +148,13 @@ next to the bundle.
 | [svelte-check](https://github.com/sveltejs/language-tools) | 4.8.1 | MIT | Test only |
 | [Vitest](https://vitest.dev) | 5.1.2 | MIT | Test only |
 | [yaml](https://eemeli.org/yaml/) (JavaScript) | 2.9.1 | ISC | Test only |
+| [@vitest/coverage-v8](https://vitest.dev) | 5.1.2 | MIT | Test only |
+| [Testing Library](https://testing-library.com): dom, svelte, user-event | 10.4.2, 5.4.2, 14.6.15 | MIT | Test only |
+| [jsdom](https://github.com/jsdom/jsdom) | 31.3.0 | MIT | Test only |
+| [Playwright](https://playwright.dev) and its browser image | 1.66.1 | Apache-2.0 (the image also contains browsers and Ubuntu under their own licenses) | Test only |
 
-Build-time packages that these tools pull in are covered by `web/package-lock.json`;
-at the time of writing they are MIT, ISC, BSD-3-Clause, Apache-2.0, OFL-1.1 and
-MPL-2.0 (Lightning CSS, used by Vite, is MPL-2.0). None of them ends up in the
-shipped image except as listed above.
+Packages that these tools pull in are covered by `web/package-lock.json` and
+`e2e/package-lock.json`; at the time of writing they are MIT, ISC, BSD-2-Clause,
+BSD-3-Clause, Apache-2.0, BlueOak-1.0.0, OFL-1.1 and MPL-2.0 (Lightning CSS, used
+by Vite, is MPL-2.0). None of them ends up in the shipped image except as listed
+above.

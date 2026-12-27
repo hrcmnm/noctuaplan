@@ -18,7 +18,7 @@ RUN npm run build
 FROM web-deps AS test-web
 COPY web/ ./
 COPY internal/sample/embedded-linux-bringup.yaml /deps/internal/sample/
-CMD ["sh", "-c", "npm run check && npm test"]
+CMD ["sh", "-c", "npm run check && npm run test:unit -- --coverage.reportsDirectory=/tmp/coverage"]
 
 FROM web-deps AS dev-web
 
@@ -32,7 +32,8 @@ RUN go mod download
 FROM go-deps AS test-go
 COPY cmd ./cmd
 COPY internal ./internal
-CMD ["sh", "-c", "test -z \"$(gofmt -l cmd internal)\" && go vet ./... && go test -race -count=1 ./..."]
+COPY scripts ./scripts
+CMD ["sh", "scripts/test-go.sh"]
 
 FROM go-deps AS dev-api
 ENV HOME=/tmp GOCACHE=/tmp/gocache
