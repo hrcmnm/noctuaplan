@@ -1,4 +1,5 @@
 import { cleanup, screen, within } from '@testing-library/svelte'
+import { tick } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderApp } from './test-app'
 
@@ -37,6 +38,46 @@ describe('filtering', () => {
     await user.dblClick(cell('Build', 'status'))
     await user.selectOptions(editor()!, 'complete')
     expect(cell('Build', 'status').textContent!.trim()).toBe('Complete')
+  })
+})
+
+describe('zoom', () => {
+  it('zooms continuously with the slider, +/- buttons and Ctrl+wheel over the Gantt only', async () => {
+    const { user } = await renderApp()
+    const slider = screen.getByRole('slider', { name: 'Gantt zoom' }) as HTMLInputElement
+    const preset = screen.getByRole('combobox', { name: 'Zoom preset' }) as HTMLSelectElement
+    const percent = () => document.querySelector('.zoom-level')!.textContent
+    expect(percent()).toBe('100%')
+    expect(preset.value).toBe('day')
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(percent()).toBe('80%')
+    expect(preset.value).toBe('custom')
+    await user.selectOptions(preset, 'week')
+    expect(percent()).toBe('36%')
+    await user.selectOptions(preset, 'day')
+    expect(percent()).toBe('100%')
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(percent()).toBe('125%')
+
+    slider.value = '100'
+    slider.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await tick()
+    expect(percent()).toBe('400%')
+
+    const gantt = document.querySelector('.pane.gantt')!
+    const wheel = new window.WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+    gantt.dispatchEvent(wheel)
+    await tick()
+    expect(wheel.defaultPrevented).toBe(true)
+    expect(percent()).not.toBe('400%')
+    const after = percent()
+
+    const grid = document.querySelector('.pane.grid')!
+    const gridWheel = new window.WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+    grid.dispatchEvent(gridWheel)
+    await tick()
+    expect(gridWheel.defaultPrevented).toBe(false)
+    expect(percent()).toBe(after)
   })
 })
 

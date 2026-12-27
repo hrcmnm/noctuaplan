@@ -3,7 +3,11 @@
 
   const DATA = JSON.parse(document.getElementById('noctuaplan-data').textContent)
   const ROW_HEIGHT = DATA.rowHeight || 30
-  const PX_PER_DAY = { day: 28, week: 10, month: 3.5 }
+  const PRESETS = { day: 28, week: 10, month: 3.5, year: 1 }
+  const ZOOM_MIN = 1
+  const ZOOM_MAX = 112
+  const ZOOM_BASE = PRESETS.day
+  const ZOOM_STEP = 1.25
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   const DAY_MS = 86400000
   const toDay = (iso) => Date.parse(iso + 'T00:00:00Z') / DAY_MS
@@ -11,6 +15,11 @@
   const weekday = (day) => (((day + 3) % 7) + 7) % 7
   const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ESCAPES[ch] || ch)
+  const clampZoom = (pxPerDay) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, pxPerDay))
+  const zoomLevel = (pxPerDay) => (pxPerDay >= 18 ? 'day' : pxPerDay >= 4 ? 'week' : 'month')
+  const zoomPercent = (pxPerDay) => Math.round((pxPerDay / ZOOM_BASE) * 100)
+  const zoomSliderValue = (pxPerDay) => Math.round((Math.log(clampZoom(pxPerDay) / ZOOM_MIN) / Math.log(ZOOM_MAX / ZOOM_MIN)) * 100)
+  const zoomFromSliderValue = (value) => clampZoom(ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, value / 100))
 
   const workspace = document.getElementById('workspace')
   const gridPane = document.getElementById('grid-pane')
@@ -23,7 +32,11 @@
   const notesBody = document.getElementById('notes-body')
   const searchInput = document.getElementById('filter-search')
   const assigneeSelect = document.getElementById('filter-assignee')
-  const zoomSelect = document.getElementById('zoom')
+  const zoomPreset = document.getElementById('zoom-preset')
+  const zoomSlider = document.getElementById('zoom-slider')
+  const zoomLabel = document.getElementById('zoom-level')
+  const zoomOut = document.getElementById('zoom-out')
+  const zoomIn = document.getElementById('zoom-in')
   const criticalInput = document.getElementById('critical')
   const columnsButton = document.getElementById('columns-btn')
   const columnsPopup = document.getElementById('columns-popup')
@@ -40,7 +53,7 @@
 
   const state = {
     view: 'split',
-    zoom: zoomSelect.value || DATA.defaultZoom || 'day',
+    pxPerDay: clampZoom(Number(DATA.defaultPxPerDay) || ZOOM_BASE),
     critical: false,
     search: '',
     assignee: '',
@@ -49,14 +62,15 @@
     theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   }
 
-  function timelineRange(start, end, zoom, viewport) {
-    const first = toDay(start) - (zoom === 'month' ? 30 : 7)
+  function timelineRange(start, end, pxPerDay, viewport) {
+    const level = zoomLevel(pxPerDay)
+    const first = toDay(start) - (level === 'month' ? 30 : 7)
     const origin = first - weekday(first)
-    const last = toDay(end) + (zoom === 'month' ? 120 : 45)
-    return { origin, days: Math.max(last - origin, Math.ceil(viewport / PX_PER_DAY[zoom])) }
+    const last = toDay(end) + (level === 'month' ? 120 : 45)
+    return { origin, days: Math.max(last - origin, Math.ceil(viewport / pxPerDay)) }
   }
 
-  function headerTiers(zoom, from, to) {
+  function headerTiers(pxPerDay, from, to) {
     const split = (keyOf, label) => {
       let start = from
       while (keyOf(toISO(start - 1), start - 1) === keyOf(toISO(start), start)) start--
@@ -73,10 +87,11 @@
       }
       return segments
     }
+    const level = zoomLevel(pxPerDay)
     const month = (iso) => MONTHS[Number(iso.slice(5, 7)) - 1]
     const monthYear = split((iso) => iso.slice(0, 7), (iso) => month(iso) + ' ' + iso.slice(0, 4))
-    if (zoom === 'day') return [monthYear, split((iso) => iso, (iso) => String(Number(iso.slice(8))))]
-    if (zoom === 'week') return [monthYear, split((_, day) => String(day - weekday(day)), (iso) => String(Number(iso.slice(8))))]
+    if (level === 'day') return [monthYear, split((iso) => iso, (iso) => String(Number(iso.slice(8))))]
+    if (level === 'week') return [monthYear, split((_, day) => String(day - weekday(day)), (iso) => String(Number(iso.slice(8))))]
     return [split((iso) => iso.slice(0, 4), (iso) => iso.slice(0, 4)), split((iso) => iso.slice(0, 7), month)]
   }
 
@@ -166,23 +181,23 @@
       ganttContent.innerHTML = '<p class="empty">' + (DATA.rows.length ? 'No task matches the filter.' : 'No tasks yet.') + '</p>'
       return
     }
-    const zoom = state.zoom
-    const ppd = PX_PER_DAY[zoom] || PX_PER_DAY.day
-    const range = timelineRange(DATA.start, DATA.end, zoom, 1200)
+    const ppd = state.pxPerDay
+    const level = zoomLevel(ppd)
+    const range = timelineRange(DATA.start, DATA.end, ppd, 1200)
     const width = range.days * ppd
     const height = rows.length * ROW_HEIGHT
     const x = (iso) => (toDay(iso) - range.origin) * ppd
     const todayDay = toDay(DATA.today)
 
-    const tiers = headerTiers(zoom, range.origin, range.origin + range.days)
-    const header = '<div class="gantt-head" style="width:' + width + 'px">' + tiers.map((tier, level) =>
+    const tiers = headerTiers(ppd, range.origin, range.origin + range.days)
+    const header = '<div class="gantt-head" style="width:' + width + 'px">' + tiers.map((tier, tierIndex) =>
       '<div class="tier">' + tier.map((segment) =>
-        '<div class="segment' + (level === 1 ? ' center' : '') + (level === 1 && zoom === 'day' && segment.from === todayDay ? ' today' : '') + '" style="left:' + (segment.from - range.origin) * ppd + 'px;width:' + (segment.to - segment.from) * ppd + 'px"><span>' + esc(segment.label) + '</span></div>'
+        '<div class="segment' + (tierIndex === 1 ? ' center' : '') + (tierIndex === 1 && level === 'day' && segment.from === todayDay ? ' today' : '') + '" style="left:' + (segment.from - range.origin) * ppd + 'px;width:' + (segment.to - segment.from) * ppd + 'px"><span>' + esc(segment.label) + '</span></div>'
       ).join('') + '</div>'
     ).join('') + '</div>'
 
     let offdays = ''
-    if (zoom !== 'month') {
+    if (ppd >= 4) {
       for (let day = range.origin; day < range.origin + range.days; day++) {
         if (!isWorking(day)) offdays += '<rect class="off" x="' + (day - range.origin) * ppd + '" y="0" width="' + ppd + '" height="' + height + '"/>'
       }
@@ -271,6 +286,31 @@
     })
   }
 
+  function updateZoomControls() {
+    const preset = Object.keys(PRESETS).find((key) => Math.abs(PRESETS[key] - state.pxPerDay) < 0.01)
+    zoomPreset.value = preset || 'custom'
+    zoomSlider.value = String(zoomSliderValue(state.pxPerDay))
+    zoomLabel.textContent = zoomPercent(state.pxPerDay) + '%'
+    zoomOut.disabled = state.pxPerDay <= ZOOM_MIN
+    zoomIn.disabled = state.pxPerDay >= ZOOM_MAX
+  }
+
+  function setZoom(nextPxPerDay, anchorClientX) {
+    nextPxPerDay = clampZoom(nextPxPerDay)
+    if (nextPxPerDay === state.pxPerDay) return
+    const oldPxPerDay = state.pxPerDay
+    const oldRange = timelineRange(DATA.start, DATA.end, oldPxPerDay, 1200)
+    const rect = ganttPane.getBoundingClientRect()
+    const offset = anchorClientX == null ? ganttPane.clientWidth / 2 : anchorClientX - rect.left
+    const day = oldRange.origin + (ganttPane.scrollLeft + offset) / oldPxPerDay
+    const newRange = timelineRange(DATA.start, DATA.end, nextPxPerDay, 1200)
+    const left = Math.max(0, (day - newRange.origin) * nextPxPerDay - offset)
+    state.pxPerDay = nextPxPerDay
+    updateZoomControls()
+    renderGantt()
+    ganttPane.scrollLeft = left
+  }
+
   function updateThemeButton() {
     themeButton.textContent = state.theme === 'dark' ? '☀' : '☾'
     themeButton.title = 'Theme: ' + state.theme + ' (click to toggle)'
@@ -278,10 +318,22 @@
   }
 
   document.querySelectorAll('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)))
-  zoomSelect.addEventListener('change', () => {
-    state.zoom = zoomSelect.value
-    renderGantt()
+  zoomPreset.addEventListener('change', () => {
+    const pxPerDay = PRESETS[zoomPreset.value]
+    if (pxPerDay) setZoom(pxPerDay)
   })
+  zoomSlider.addEventListener('input', () => setZoom(zoomFromSliderValue(Number(zoomSlider.value))))
+  zoomOut.addEventListener('click', () => setZoom(state.pxPerDay / ZOOM_STEP))
+  zoomIn.addEventListener('click', () => setZoom(state.pxPerDay * ZOOM_STEP))
+  ganttPane.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey) return
+      event.preventDefault()
+      setZoom(state.pxPerDay * Math.exp(-event.deltaY * 0.002), event.clientX)
+    },
+    { passive: false },
+  )
   criticalInput.addEventListener('change', () => {
     state.critical = criticalInput.checked
     renderAll()
@@ -387,6 +439,7 @@
 
   document.documentElement.dataset.theme = state.theme
   updateThemeButton()
+  updateZoomControls()
   setView('split')
   renderAll()
 })()

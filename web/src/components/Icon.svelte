@@ -1,6 +1,7 @@
 <script lang="ts" module>
   const paths = {
     plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
     indent: 'M3 6h18M11 12h10M3 18h18M3 9l4 3-4 3',
     outdent: 'M3 6h18M11 12h10M3 18h18M7 9l-4 3 4 3',
     trash: 'M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3',

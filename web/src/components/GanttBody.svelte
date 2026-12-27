@@ -3,11 +3,11 @@
   import { toDay, toISO, today, WorkCalendar } from '../lib/calendar'
   import { ROW_HEIGHT } from '../lib/layout'
   import type { Computed } from '../lib/schedule'
-  import { connector, PX_PER_DAY, type Range, type Zoom } from '../lib/timeline'
+  import { connector, type Range } from '../lib/timeline'
 
-  let { range, zoom, scrollLeft, viewport, first, last, focusGrid }: {
+  let { range, pxPerDay, scrollLeft, viewport, first, last, focusGrid }: {
     range: Range
-    zoom: Zoom
+    pxPerDay: number
     scrollLeft: number
     viewport: number
     first: number
@@ -15,7 +15,7 @@
     focusGrid: () => void
   } = $props()
 
-  const ppd = $derived(PX_PER_DAY[zoom])
+  const ppd = $derived(pxPerDay)
   const x = (iso: string) => (toDay(iso) - range.origin) * ppd
   const height = $derived(app.rows.length * ROW_HEIGHT)
   const calendar = $derived(new WorkCalendar(app.doc!.project.calendar))
@@ -23,7 +23,7 @@
 
   /** Weekends and holidays in view. */
   const nonWorking = $derived.by(() => {
-    if (zoom === 'month') return []
+    if (pxPerDay < 4) return []
     const days: number[] = []
     const from = range.origin + Math.floor(scrollLeft / ppd)
     for (let day = from; day <= from + Math.ceil(viewport / ppd) + 1; day++) if (!calendar.isWorking(day)) days.push(day)

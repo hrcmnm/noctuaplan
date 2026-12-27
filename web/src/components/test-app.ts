@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 import { api } from '../lib/api'
 import { app } from '../lib/app.svelte'
 import { doc, task } from '../lib/fixtures'
+import { PX_PER_DAY } from '../lib/timeline'
 import type { Doc } from '../lib/types'
 import App from './App.svelte'
 
@@ -19,7 +20,7 @@ export async function renderApp(document: Doc = sampleDoc()) {
   localStorage.clear()
   location.hash = ''
   Object.assign(app, { slug: null, doc: null, savedDoc: null, conflict: null, editing: null, active: null, dialog: null, toasts: [], settingsOpen: false, notesFor: null })
-  app.prefs = { view: 'split', zoom: 'day', critical: false, split: 900, sidebar: true, columns: { order: [], hidden: {}, widths: {} } }
+  app.prefs = { view: 'split', pxPerDay: PX_PER_DAY.day, critical: false, split: 900, sidebar: true, columns: { order: [], hidden: {}, widths: {} } }
   vi.spyOn(api, 'list').mockResolvedValue([{ slug: 'test', name: 'Test', rev: '1', modified: '' }])
   vi.spyOn(api, 'get').mockImplementation(async () => ({ slug: 'test', rev: '1', document: structuredClone(document) }))
   const save = vi.spyOn(api, 'save').mockResolvedValue({ slug: 'test', rev: '2' })

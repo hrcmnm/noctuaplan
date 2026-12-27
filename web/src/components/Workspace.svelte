@@ -3,7 +3,7 @@
   import { app } from '../lib/app.svelte'
   import { toDay, today } from '../lib/calendar'
   import { ROW_HEIGHT, SPLITTER_WIDTH } from '../lib/layout'
-  import { PX_PER_DAY, timelineRange } from '../lib/timeline'
+  import { clampZoom, timelineRange } from '../lib/timeline'
   import GanttBody from './GanttBody.svelte'
   import GanttHeader from './GanttHeader.svelte'
   import GridBody from './GridBody.svelte'
@@ -32,8 +32,8 @@
   const gridWidth = $derived(view === 'gantt' ? 0 : view === 'grid' ? innerWidth : Math.max(120, Math.min(app.prefs.split || Math.min(760, width * 0.55), width - 160)))
   const ganttWidth = $derived(view === 'grid' ? 0 : Math.max(0, innerWidth - gridWidth - (view === 'split' ? SPLITTER_WIDTH : 0)))
   const contentWidth = $derived(app.shownColumns.reduce((sum, c) => sum + c.width, 0))
-  const range = $derived(timelineRange(app.schedule!.start, app.schedule!.end, app.prefs.zoom, ganttWidth))
-  const timelineWidth = $derived(range.days * PX_PER_DAY[app.prefs.zoom])
+  const range = $derived(timelineRange(app.schedule!.start, app.schedule!.end, app.prefs.pxPerDay, ganttWidth))
+  const timelineWidth = $derived(range.days * app.prefs.pxPerDay)
 
   const first = $derived(Math.max(0, Math.min(Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN, app.rows.length - 1)))
   const last = $derived(Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + OVERSCAN)
@@ -53,12 +53,28 @@
 
   function wheel(node: HTMLElement) {
     const listener = (e: WheelEvent) => {
+      if (e.ctrlKey) return
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
       if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return
       const bar = (e.target as HTMLElement).closest('.gantt') ? ganttBar : gridBar
       if (!bar) return
       bar.scrollLeft += dx
       e.preventDefault()
+    }
+    node.addEventListener('wheel', listener, { passive: false })
+    return () => node.removeEventListener('wheel', listener)
+  }
+
+  let zoomAnchor: number | null = null
+
+  function ganttZoom(node: HTMLElement) {
+    const listener = (e: WheelEvent) => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      const next = clampZoom(app.prefs.pxPerDay * Math.exp(-e.deltaY * 0.002))
+      if (next === app.prefs.pxPerDay) return
+      zoomAnchor = e.clientX
+      app.setZoom(next)
     }
     node.addEventListener('wheel', listener, { passive: false })
     return () => node.removeEventListener('wheel', listener)
@@ -90,17 +106,36 @@
     })
   })
 
-  // Bring the start of the plan (or today, if later) into view on open and zoom.
+  // Bring the start of the plan (or today, if later) into view on open.
   let framed = ''
   $effect(() => {
-    const key = `${app.slug}:${app.prefs.zoom}`
+    const key = app.slug ?? ''
     if (!ganttBar || !ganttWidth || framed === key) return
     framed = key
     untrack(() => {
       const { start, end } = app.schedule!
       const now = today()
-      const offset = (toDay(now > start && now < end ? now : start) - range.origin) * PX_PER_DAY[app.prefs.zoom]
+      const offset = (toDay(now > start && now < end ? now : start) - range.origin) * app.prefs.pxPerDay
       void tick().then(() => ganttBar && (ganttBar.scrollLeft = Math.max(0, offset - ganttWidth / 3)))
+    })
+  })
+
+  let lastZoom = app.prefs.pxPerDay
+  $effect(() => {
+    const pxPerDay = app.prefs.pxPerDay
+    if (pxPerDay === lastZoom) return
+    const oldPxPerDay = lastZoom
+    lastZoom = pxPerDay
+    if (!ganttPane || !ganttBar || !app.schedule) return
+    const rect = ganttPane.getBoundingClientRect()
+    const offset = zoomAnchor === null ? ganttPane.clientWidth / 2 : zoomAnchor - rect.left
+    const oldRange = timelineRange(app.schedule.start, app.schedule.end, oldPxPerDay, ganttWidth)
+    const day = oldRange.origin + (ganttPane.scrollLeft + offset) / oldPxPerDay
+    const newRange = timelineRange(app.schedule.start, app.schedule.end, pxPerDay, ganttWidth)
+    const left = Math.max(0, (day - newRange.origin) * pxPerDay - offset)
+    zoomAnchor = null
+    void tick().then(() => {
+      if (ganttBar) ganttBar.scrollLeft = left
     })
   })
 
@@ -187,7 +222,7 @@
     {#if view !== 'grid'}
       <div class="head grow" bind:this={ganttHead}>
         <div class="track" style:width="{timelineWidth + scrollbar}px">
-          <GanttHeader {range} zoom={app.prefs.zoom} scrollLeft={ganttX} viewport={ganttWidth} />
+          <GanttHeader {range} pxPerDay={app.prefs.pxPerDay} scrollLeft={ganttX} viewport={ganttWidth} />
         </div>
       </div>
     {/if}
@@ -208,8 +243,8 @@
       {/if}
       {#if view === 'split'}<div class="splitter" style:width="{SPLITTER_WIDTH}px" onpointerdown={split} role="separator" aria-orientation="vertical"></div>{/if}
       {#if view !== 'grid'}
-        <div class="pane gantt" bind:this={ganttPane} onscroll={() => follow(ganttPane!, ganttBar)}>
-          <GanttBody {range} zoom={app.prefs.zoom} scrollLeft={ganttX} viewport={ganttWidth} {first} {last} {focusGrid} />
+        <div class="pane gantt" bind:this={ganttPane} onscroll={() => follow(ganttPane!, ganttBar)} {@attach ganttZoom}>
+          <GanttBody {range} pxPerDay={app.prefs.pxPerDay} scrollLeft={ganttX} viewport={ganttWidth} {first} {last} {focusGrid} />
         </div>
       {/if}
     </div>

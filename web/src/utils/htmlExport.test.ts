@@ -24,7 +24,7 @@ interface Model {
   start: string
   end: string
   today: string
-  defaultZoom: string
+  defaultPxPerDay: number
   workingWeekdays: number[]
   holidayDays: number[]
 }
@@ -75,6 +75,7 @@ describe('HTML export', () => {
     expect(model.end).toBe('2027-01-06')
     expect(model.workingWeekdays).toEqual([0, 1, 2, 3, 4])
     expect(model.today).toBe('2027-01-05')
+    expect(model.defaultPxPerDay).toBe(28)
   })
 
   it('escapes task text and notes, and links notes from the model', () => {

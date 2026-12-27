@@ -2,20 +2,32 @@
 import { toDay, toISO, weekday } from './calendar'
 import type { DepType } from './types'
 
-export type Zoom = 'day' | 'week' | 'month'
-export const PX_PER_DAY: Record<Zoom, number> = { day: 28, week: 10, month: 3.5 }
+export type Zoom = 'day' | 'week' | 'month' | 'year'
+export const PX_PER_DAY: Record<Zoom, number> = { day: 28, week: 10, month: 3.5, year: 1 }
+export const ZOOM_MIN = 1
+export const ZOOM_MAX = 112
+export const ZOOM_BASE = PX_PER_DAY.day
+export const ZOOM_STEP = 1.25
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+export const clampZoom = (pxPerDay: number): number => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, pxPerDay))
+export const zoomLevel = (pxPerDay: number): Zoom => (pxPerDay >= 18 ? 'day' : pxPerDay >= 4 ? 'week' : 'month')
+export const zoomPercent = (pxPerDay: number): number => Math.round((pxPerDay / ZOOM_BASE) * 100)
+export const zoomSlider = (pxPerDay: number): number =>
+  Math.round((Math.log(clampZoom(pxPerDay) / ZOOM_MIN) / Math.log(ZOOM_MAX / ZOOM_MIN)) * 100)
+export const zoomFromSlider = (value: number): number => clampZoom(ZOOM_MIN * Math.pow(ZOOM_MAX / ZOOM_MIN, value / 100))
 
 export interface Range {
   origin: number
   days: number
 }
 
-export function timelineRange(start: string, end: string, zoom: Zoom, viewport: number): Range {
-  const first = toDay(start) - (zoom === 'month' ? 30 : 7)
+export function timelineRange(start: string, end: string, pxPerDay: number, viewport: number): Range {
+  const level = zoomLevel(pxPerDay)
+  const first = toDay(start) - (level === 'month' ? 30 : 7)
   const origin = first - weekday(first)
-  const last = toDay(end) + (zoom === 'month' ? 120 : 45)
-  return { origin, days: Math.max(last - origin, Math.ceil(viewport / PX_PER_DAY[zoom])) }
+  const last = toDay(end) + (level === 'month' ? 120 : 45)
+  return { origin, days: Math.max(last - origin, Math.ceil(viewport / pxPerDay)) }
 }
 
 export interface Segment {
@@ -25,7 +37,7 @@ export interface Segment {
 }
 
 /** The two header tiers, limited to the days [from, to]. */
-export function headerTiers(zoom: Zoom, from: number, to: number): [Segment[], Segment[]] {
+export function headerTiers(pxPerDay: number, from: number, to: number): [Segment[], Segment[]] {
   const split = (keyOf: (iso: string, day: number) => string, label: (iso: string) => string): Segment[] => {
     let start = from
     while (keyOf(toISO(start - 1), start - 1) === keyOf(toISO(start), start)) start--
@@ -42,10 +54,11 @@ export function headerTiers(zoom: Zoom, from: number, to: number): [Segment[], S
     }
     return segments
   }
+  const level = zoomLevel(pxPerDay)
   const month = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]}`
   const monthYear = split((iso) => iso.slice(0, 7), (iso) => `${month(iso)} ${iso.slice(0, 4)}`)
-  if (zoom === 'day') return [monthYear, split((iso) => iso, (iso) => String(Number(iso.slice(8))))]
-  if (zoom === 'week') return [monthYear, split((_, day) => String(day - weekday(day)), (iso) => String(Number(iso.slice(8))))]
+  if (level === 'day') return [monthYear, split((iso) => iso, (iso) => String(Number(iso.slice(8))))]
+  if (level === 'week') return [monthYear, split((_, day) => String(day - weekday(day)), (iso) => String(Number(iso.slice(8))))]
   return [split((iso) => iso.slice(0, 4), (iso) => iso.slice(0, 4)), split((iso) => iso.slice(0, 7), month)]
 }
 

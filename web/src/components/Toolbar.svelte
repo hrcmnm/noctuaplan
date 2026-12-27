@@ -1,11 +1,11 @@
 <script lang="ts">
   import { app, type ViewMode } from '../lib/app.svelte'
   import { cycleThemeMode, themeMode, type ThemeMode } from '../lib/theme'
-  import type { Zoom } from '../lib/timeline'
+  import { PX_PER_DAY, zoomFromSlider, zoomPercent, zoomSlider, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, type Zoom } from '../lib/timeline'
   import Icon from './Icon.svelte'
 
   const views: [ViewMode, string][] = [['split', 'Split View'], ['grid', 'Grid Only'], ['gantt', 'Gantt Only']]
-  const zooms: [Zoom, string][] = [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']]
+  const zooms: [Zoom, string][] = [['day', 'Days'], ['week', 'Weeks'], ['month', 'Months'], ['year', 'Years']]
 
   let menu = $state<'columns' | 'help' | null>(null)
   let theme = $state<ThemeMode>(themeMode())
@@ -15,6 +15,12 @@
   const switchTheme = () => (theme = cycleThemeMode())
   const save = () => app.savePrefs()
   const status = $derived(app.conflict ? 'Not saved' : app.saveFailed ? 'Save failed' : app.dirty ? 'Saving…' : 'Saved')
+  const zoom = $derived(zoomSlider(app.prefs.pxPerDay))
+  const percent = $derived(zoomPercent(app.prefs.pxPerDay))
+  const preset = $derived(zooms.find(([value]) => Math.abs(PX_PER_DAY[value] - app.prefs.pxPerDay) < 0.01)?.[0] ?? 'custom')
+  const changePreset = (value: string) => {
+    if (value in PX_PER_DAY) app.setZoom(PX_PER_DAY[value as Zoom])
+  }
 </script>
 
 <svelte:window onpointerdown={(e) => !(e.target as HTMLElement).closest('.menu') && (menu = null)} />
@@ -36,9 +42,17 @@
       <button class:on={app.prefs.view === value} aria-pressed={app.prefs.view === value} onclick={() => ((app.prefs.view = value), save())}>{label}</button>
     {/each}
   </div>
-  <select value={app.prefs.zoom} aria-label="Timeline zoom" onchange={(e) => ((app.prefs.zoom = e.currentTarget.value as Zoom), save())}>
-    {#each zooms as [value, label] (value)}<option {value}>{label}</option>{/each}
-  </select>
+  <div class="zoom-controls" role="group" aria-label="Gantt zoom">
+    <select value={preset} aria-label="Zoom preset" onchange={(e) => changePreset(e.currentTarget.value)}>
+      {#each zooms as [value, label] (value)}<option {value}>{label}</option>{/each}
+      <option value="custom" disabled>Custom</option>
+    </select>
+    <button class="icon" onclick={() => app.zoomBy(1 / ZOOM_STEP)} disabled={app.prefs.pxPerDay <= ZOOM_MIN} title="Zoom out (Ctrl+wheel over Gantt)" aria-label="Zoom out"><Icon name="minus" /></button>
+    <input class="zoom-slider" type="range" min="0" max="100" step="1" value={zoom}
+      oninput={(e) => app.setZoom(zoomFromSlider(Number(e.currentTarget.value)))} aria-label="Gantt zoom" />
+    <button class="icon" onclick={() => app.zoomBy(ZOOM_STEP)} disabled={app.prefs.pxPerDay >= ZOOM_MAX} title="Zoom in (Ctrl+wheel over Gantt)" aria-label="Zoom in"><Icon name="plus" /></button>
+    <span class="zoom-level" aria-live="polite">{percent}%</span>
+  </div>
   <label class="check critical">
     <input type="checkbox" bind:checked={app.prefs.critical} onchange={save} /> Highlight Critical Path
   </label>
@@ -91,6 +105,9 @@
   .segmented button { border-radius: 0; margin-left: -1px; }
   .segmented button:first-child { border-radius: 6px 0 0 6px; }
   .segmented button:last-child { border-radius: 0 6px 6px 0; }
+  .zoom-controls { display: flex; align-items: center; gap: 4px; }
+  .zoom-slider { width: 90px; accent-color: var(--accent); }
+  .zoom-level { min-width: 38px; text-align: right; color: var(--muted); font-size: 12px; }
   .check { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .critical { margin: 0 6px; }
   input[type='search'] { width: 140px; }

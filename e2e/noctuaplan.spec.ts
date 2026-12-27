@@ -78,6 +78,33 @@ test('a baseline stays put when a task moves, and Ctrl+Z restores everything', a
   await expect.poll(async () => (await readProject(slug)).text).toBe(original)
 })
 
+test('zoom slider, presets, buttons and Ctrl+wheel over the Gantt scale the timeline continuously', async ({ page }) => {
+  await loadPlan(page, 'Zoom check')
+  const percent = page.locator('.zoom-level')
+  const preset = page.getByRole('combobox', { name: 'Zoom preset' })
+  await expect(percent).toHaveText('100%')
+  await expect(preset).toHaveValue('day')
+  await page.getByRole('button', { name: 'Zoom out' }).click()
+  await expect(percent).toHaveText('80%')
+  await expect(preset).toHaveValue('custom')
+  await preset.selectOption('week')
+  await expect(percent).toHaveText('36%')
+  await preset.selectOption('year')
+  await expect(percent).toHaveText('4%')
+  await preset.selectOption('day')
+  await expect(percent).toHaveText('100%')
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(percent).toHaveText('125%')
+  await preset.selectOption('day')
+
+  const box = (await page.locator('.pane.gantt').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, 120)
+  await page.keyboard.up('Control')
+  await expect(percent).not.toHaveText('100%')
+})
+
 test('Export HTML saves an interactive self-contained report', async ({ page }) => {
   await mockSaveFilePicker(page)
   const slug = await loadPlan(page, 'HTML report')
@@ -104,6 +131,8 @@ test('Export HTML saves an interactive self-contained report', async ({ page }) 
 
   await viewer.getByRole('checkbox', { name: 'Highlight Critical Path' }).check()
   await expect(viewer.locator('svg.gantt g.bar[data-task="Design"]')).toHaveClass(/critical/)
+  await viewer.getByRole('button', { name: 'Zoom out' }).click()
+  await expect(viewer.locator('#zoom-level')).toHaveText('80%')
   await viewer.getByRole('searchbox', { name: 'Filter tasks' }).fill('Build')
   await expect(viewer.locator('table.grid tbody tr')).toHaveCount(2)
   await viewer.close()
@@ -126,7 +155,13 @@ for (const [theme, background] of [['dark', 'rgb(30, 30, 30)'], ['light', 'rgb(2
 
     await page.getByRole('checkbox', { name: 'Highlight Critical Path' }).check()
     for (const view of ['Grid Only', 'Gantt Only', 'Split View']) await page.getByRole('button', { name: view }).click()
-    for (const zoom of ['week', 'month', 'day']) await page.getByRole('combobox', { name: 'Timeline zoom' }).selectOption(zoom)
+    for (const value of ['0', '50', '100']) {
+      await page.getByRole('slider', { name: 'Gantt zoom' }).evaluate((element, v) => {
+        const input = element as HTMLInputElement
+        input.value = v
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }, value)
+    }
     await page.getByRole('button', { name: 'Columns' }).click()
     await page.getByRole('button', { name: 'Keyboard shortcuts' }).click()
     await page.getByRole('button', { name: 'Project settings' }).click()

@@ -2,7 +2,7 @@ import { WorkCalendar, toDay, today } from '../lib/calendar'
 import { allColumns, cellText, type ColumnPrefs } from '../lib/columns'
 import { ROW_HEIGHT } from '../lib/layout'
 import type { Schedule } from '../lib/schedule'
-import type { Zoom } from '../lib/timeline'
+import { PX_PER_DAY, zoomPercent, zoomSlider } from '../lib/timeline'
 import { STATUSES, STATUS_LABELS, WEEKDAYS, type Doc, type ISODate } from '../lib/types'
 import viewerJS from './htmlViewer.js?raw'
 
@@ -56,7 +56,7 @@ interface ExportModel {
   start: ISODate
   end: ISODate
   today: ISODate
-  defaultZoom: Zoom
+  defaultPxPerDay: number
   rowHeight: number
   workingWeekdays: number[]
   holidayDays: number[]
@@ -114,9 +114,10 @@ body { background: var(--bg-canvas); color: var(--text); font: 13px/1.4 'Inter V
 button, input, select, textarea { font: inherit; color: inherit; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-control); cursor: pointer; white-space: nowrap; }
 button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
 button.icon { padding: 5px 6px; }
 button.on { background: var(--accent); border-color: var(--accent); color: white; }
-input:not([type='checkbox']), select { border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; background: var(--bg-control); }
+input:not([type='checkbox']):not([type='range']), select { border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; background: var(--bg-control); }
 :focus-visible { outline: 1.5px solid var(--border-focus); outline-offset: 1px; }
 
 .sidebar { width: 270px; flex: none; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border-strong); background: var(--bg-chrome); }
@@ -159,6 +160,9 @@ main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: colu
 .segmented button { border-radius: 0; margin-left: -1px; }
 .segmented button:first-child { border-radius: 6px 0 0 6px; }
 .segmented button:last-child { border-radius: 0 6px 6px 0; }
+.zoom-controls { display: flex; align-items: center; gap: 4px; }
+.zoom-slider { width: 90px; accent-color: var(--accent); }
+.zoom-level { min-width: 38px; text-align: right; color: var(--text-secondary); font-size: 12px; }
 .check { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .critical { margin: 0 6px; }
 input[type='search'] { width: 140px; }
@@ -243,9 +247,9 @@ svg.gantt { display: block; }
 :root[data-theme='dark'] .warning { border-color: rgb(251 191 36 / 0.35); background: rgb(251 191 36 / 0.14); color: #fcd34d; }
 `
 
-const zoomFor = (schedule: Schedule): Zoom => {
+const zoomFor = (schedule: Schedule): number => {
   const span = toDay(schedule.end) - toDay(schedule.start) + 1
-  return span <= 180 ? 'day' : span <= 730 ? 'week' : 'month'
+  return span <= 180 ? PX_PER_DAY.day : span <= 730 ? PX_PER_DAY.week : PX_PER_DAY.year
 }
 
 function renderSidebar(doc: Doc, schedule: Schedule, stats: [string, string][], generated: string): string {
@@ -302,9 +306,9 @@ function renderSidebar(doc: Doc, schedule: Schedule, stats: [string, string][], 
 </nav>`
 }
 
-function renderToolbar(columns: ExportColumn[], assignees: string[], defaultZoom: Zoom): string {
-  const zoomOptions = (['day', 'week', 'month'] as const)
-    .map((zoom) => `<option value="${zoom}"${zoom === defaultZoom ? ' selected' : ''}>${{ day: 'Days', week: 'Weeks', month: 'Months' }[zoom]}</option>`)
+function renderToolbar(columns: ExportColumn[], assignees: string[], defaultPxPerDay: number): string {
+  const presets = (['day', 'week', 'month', 'year'] as const)
+    .map((zoom) => `<option value="${zoom}"${Math.abs(PX_PER_DAY[zoom] - defaultPxPerDay) < 0.01 ? ' selected' : ''}>${{ day: 'Days', week: 'Weeks', month: 'Months', year: 'Years' }[zoom]}</option>`)
     .join('')
   const checks = columns
     .map((column) => `<label class="check"><input type="checkbox" data-column="${escapeHTML(column.key)}"${column.visible ? ' checked' : ''}${column.key === 'name' ? ' disabled' : ''} /> ${escapeHTML(column.title)}</label>`)
@@ -316,7 +320,13 @@ function renderToolbar(columns: ExportColumn[], assignees: string[], defaultZoom
     <button data-view="grid" aria-pressed="false">Grid Only</button>
     <button data-view="gantt" aria-pressed="false">Gantt Only</button>
   </div>
-  <select id="zoom" aria-label="Timeline zoom">${zoomOptions}</select>
+  <div class="zoom-controls" role="group" aria-label="Gantt zoom">
+    <select id="zoom-preset" aria-label="Zoom preset">${presets}<option value="custom" disabled>Custom</option></select>
+    <button class="icon" id="zoom-out" title="Zoom out (Ctrl+wheel over Gantt)" aria-label="Zoom out">−</button>
+    <input class="zoom-slider" id="zoom-slider" type="range" min="0" max="100" step="1" value="${zoomSlider(defaultPxPerDay)}" aria-label="Gantt zoom" />
+    <button class="icon" id="zoom-in" title="Zoom in (Ctrl+wheel over Gantt)" aria-label="Zoom in">+</button>
+    <span class="zoom-level" id="zoom-level" aria-live="polite">${zoomPercent(defaultPxPerDay)}%</span>
+  </div>
   <label class="check critical"><input type="checkbox" id="critical" /> Highlight Critical Path</label>
   <span class="grow"></span>
   <input type="search" id="filter-search" placeholder="Filter tasks" aria-label="Filter tasks" />
@@ -381,7 +391,7 @@ function buildModel(doc: Doc, schedule: Schedule, options: HtmlExportOptions, to
     start: schedule.start,
     end: schedule.end,
     today: todayISO,
-    defaultZoom: zoomFor(schedule),
+    defaultPxPerDay: zoomFor(schedule),
     rowHeight: ROW_HEIGHT,
     workingWeekdays,
     holidayDays: (project.calendar.holidays ?? []).map((holiday) => toDay(holiday.date)),
@@ -432,7 +442,7 @@ export function exportHTML(doc: Doc, schedule: Schedule, options: HtmlExportOpti
 <div id="app">
 ${renderSidebar(doc, schedule, stats, generated)}
 <main>
-${renderToolbar(model.columns, assignees, model.defaultZoom)}
+${renderToolbar(model.columns, assignees, model.defaultPxPerDay)}
 <div class="workspace view-split" id="workspace">
   <div class="pane grid-pane" id="grid-pane"><div id="grid-content"></div></div>
   <div class="splitter" id="splitter" role="separator" aria-orientation="vertical"></div>

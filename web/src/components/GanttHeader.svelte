@@ -1,13 +1,14 @@
 <script lang="ts">
   import { toDay, today } from '../lib/calendar'
-  import { headerTiers, PX_PER_DAY, type Range, type Zoom } from '../lib/timeline'
+  import { headerTiers, zoomLevel, type Range } from '../lib/timeline'
 
-  let { range, zoom, scrollLeft, viewport }: { range: Range; zoom: Zoom; scrollLeft: number; viewport: number } = $props()
+  let { range, pxPerDay, scrollLeft, viewport }: { range: Range; pxPerDay: number; scrollLeft: number; viewport: number } = $props()
 
-  const ppd = $derived(PX_PER_DAY[zoom])
+  const ppd = $derived(pxPerDay)
   const from = $derived(range.origin + Math.floor(scrollLeft / ppd))
   const to = $derived(Math.min(range.origin + range.days, from + Math.ceil(viewport / ppd) + 1))
-  const tiers = $derived(headerTiers(zoom, from, to))
+  const tiers = $derived(headerTiers(pxPerDay, from, to))
+  const granularity = $derived(zoomLevel(pxPerDay))
   const todayDay = toDay(today())
 </script>
 
@@ -15,7 +16,7 @@
   {#each tiers as tier, level (level)}
     <div class="tier">
       {#each tier as segment (segment.from)}
-        <div class="segment" class:center={level === 1} class:today={level === 1 && zoom === 'day' && segment.from === todayDay}
+        <div class="segment" class:center={level === 1} class:today={level === 1 && granularity === 'day' && segment.from === todayDay}
           style:left="{(segment.from - range.origin) * ppd}px" style:width="{(segment.to - segment.from) * ppd}px">
           <!-- Keep the label of a long segment in view while scrolling. -->
           <span style:margin-left="{level === 0 ? Math.max(0, Math.min(scrollLeft - (segment.from - range.origin) * ppd, (segment.to - segment.from) * ppd - 70)) : 0}px">{segment.label}</span>

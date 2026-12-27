@@ -8,7 +8,7 @@ import { saveFile } from './save'
 import { computeSchedule } from './schedule'
 import { exportHTML } from '../utils/htmlExport'
 import { renderMarkdown } from './markdown'
-import type { Zoom } from './timeline'
+import { clampZoom, PX_PER_DAY, type Zoom } from './timeline'
 import { indent, insertBelow, move, outdent, remove, type DropPosition } from './tree'
 import type { Doc } from './types'
 
@@ -32,7 +32,7 @@ export interface DialogRequest {
 
 interface Prefs {
   view: ViewMode
-  zoom: Zoom
+  pxPerDay: number
   critical: boolean
   split: number
   sidebar: boolean
@@ -40,11 +40,16 @@ interface Prefs {
 }
 
 const PREFS = 'noctuaplan.prefs'
-const defaults: Prefs = { view: 'split', zoom: 'day', critical: false, split: 0, sidebar: true, columns: { order: [], hidden: {}, widths: {} } }
+const defaults: Prefs = { view: 'split', pxPerDay: PX_PER_DAY.day, critical: false, split: 0, sidebar: true, columns: { order: [], hidden: {}, widths: {} } }
 
 function load<T>(key: string, fallback: T): T {
   try {
-    return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? '{}') }
+    const parsed = JSON.parse(localStorage.getItem(key) ?? '{}')
+    if (parsed && typeof parsed.zoom === 'string' && parsed.pxPerDay === undefined) {
+      parsed.pxPerDay = PX_PER_DAY[parsed.zoom as Zoom] ?? PX_PER_DAY.day
+      delete parsed.zoom
+    }
+    return { ...fallback, ...parsed }
   } catch {
     return fallback
   }
@@ -138,6 +143,17 @@ class App {
 
   savePrefs() {
     localStorage.setItem(PREFS, JSON.stringify(this.prefs))
+  }
+
+  setZoom(pxPerDay: number) {
+    const next = clampZoom(pxPerDay)
+    if (this.prefs.pxPerDay === next) return
+    this.prefs.pxPerDay = next
+    this.savePrefs()
+  }
+
+  zoomBy(factor: number) {
+    this.setZoom(this.prefs.pxPerDay * factor)
   }
 
   toast(text: string, error = false) {

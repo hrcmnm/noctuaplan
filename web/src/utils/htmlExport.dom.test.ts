@@ -96,10 +96,48 @@ describe('HTML export viewer', () => {
     expect(document.querySelector('svg.gantt .link.critical')).not.toBeNull()
 
     const width = document.querySelector('svg.gantt')!.getAttribute('width')
-    const zoom = document.getElementById('zoom') as HTMLSelectElement
-    zoom.value = 'week'
-    zoom.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    click(dom, document.getElementById('zoom-out')!)
     expect(document.querySelector('svg.gantt')!.getAttribute('width')).not.toBe(width)
+  })
+
+  it('zooms continuously with the slider, +/- buttons and Ctrl+wheel only over the Gantt', () => {
+    const dom = load()
+    const document = dom.window.document
+    const slider = document.getElementById('zoom-slider') as HTMLInputElement
+    const preset = document.getElementById('zoom-preset') as HTMLSelectElement
+    const label = document.getElementById('zoom-level')!
+    const zoomIn = document.getElementById('zoom-in') as HTMLButtonElement
+    const zoomOut = document.getElementById('zoom-out') as HTMLButtonElement
+    expect(label.textContent).toBe('100%')
+    expect(preset.value).toBe('day')
+    expect(zoomIn.disabled).toBe(false)
+    expect(zoomOut.disabled).toBe(false)
+    const width = document.querySelector('svg.gantt')!.getAttribute('width')
+    click(dom, zoomOut)
+    expect(label.textContent).toBe('80%')
+    expect(preset.value).toBe('custom')
+    expect(document.querySelector('svg.gantt')!.getAttribute('width')).not.toBe(width)
+    preset.value = 'week'
+    preset.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    expect(label.textContent).toBe('36%')
+    preset.value = 'day'
+    preset.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
+    expect(label.textContent).toBe('100%')
+
+    slider.value = '100'
+    slider.dispatchEvent(new dom.window.Event('input', { bubbles: true }))
+    expect(label.textContent).toBe('400%')
+    expect(zoomIn.disabled).toBe(true)
+
+    const ganttWheel = new dom.window.WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+    document.getElementById('gantt-pane')!.dispatchEvent(ganttWheel)
+    expect(ganttWheel.defaultPrevented).toBe(true)
+    expect(label.textContent).not.toBe('400%')
+    const after = label.textContent
+
+    const gridWheel = new dom.window.WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+    document.getElementById('grid-pane')!.dispatchEvent(gridWheel)
+    expect(label.textContent).toBe(after)
   })
 
   it('hides columns, collapses summaries, toggles the theme and sidebar', () => {
