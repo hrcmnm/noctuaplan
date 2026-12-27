@@ -1,13 +1,23 @@
 # NoctuaPlan. Run `make` to list the targets.
 .DEFAULT_GOAL := help
 
-export NOCTUAPLAN_UID := $(shell id -u)
-export NOCTUAPLAN_GID := $(shell id -g)
-
 # Container engine: docker or podman. Override with `make up ENGINE=podman`.
 # A `docker` command that is really Podman (podman-docker) counts as podman.
 ifeq ($(origin ENGINE),undefined)
 ENGINE := $(shell if docker --version 2>/dev/null | grep -q '^Docker' || ! command -v podman >/dev/null; then echo docker; else echo podman; fi)
+endif
+
+# Rootless Docker maps the host user to container root; use UID/GID 0 so
+# bind-mounted project files stay owned by you.
+ifeq ($(ENGINE),docker)
+ROOTLESS_DOCKER := $(shell docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'rootless' && echo true)
+endif
+ifeq ($(ROOTLESS_DOCKER),true)
+export NOCTUAPLAN_UID ?= 0
+export NOCTUAPLAN_GID ?= 0
+else
+export NOCTUAPLAN_UID := $(shell id -u)
+export NOCTUAPLAN_GID := $(shell id -g)
 endif
 
 FILES := -f compose.yaml
