@@ -1,0 +1,214 @@
+version: '3'
+
+vars:
+  ENGINE:
+    sh: |
+      if [ -n "${ENGINE:-}" ]; then
+        printf '%s\n' "$ENGINE"
+      elif docker --version 2>/dev/null | grep -q '^Docker' || ! command -v podman >/dev/null 2>&1; then
+        echo docker
+      else
+        echo podman
+      fi
+
+  ROOTLESS_DOCKER:
+    sh: |
+      if [ "{{.ENGINE}}" = docker ] && docker info 2>/dev/null | grep -qi rootless; then
+        echo true
+      fi
+
+  PODMAN_ROOTLESS:
+    sh: |
+      if [ "{{.ENGINE}}" = podman ] && podman info --format '{{ "{{" }}.Host.Security.Rootless{{ "}}" }}' 2>/dev/null | grep -q true; then
+        echo true
+      fi
+
+  NOCTUAPLAN_UID:
+    sh: |
+      if [ "{{.ROOTLESS_DOCKER}}" = true ]; then
+        printf '%s\n' "${NOCTUAPLAN_UID:-0}"
+      else
+        id -u
+      fi
+
+  NOCTUAPLAN_GID:
+    sh: |
+      if [ "{{.ROOTLESS_DOCKER}}" = true ]; then
+        printf '%s\n' "${NOCTUAPLAN_GID:-0}"
+      else
+        id -g
+      fi
+
+  BUILDAH_FORMAT:
+    sh: |
+      if [ "{{.ENGINE}}" = podman ]; then
+        echo docker
+      else
+        printf '%s\n' "${BUILDAH_FORMAT:-}"
+      fi
+
+  USERNS_MODE:
+    sh: |
+      if [ "{{.ENGINE}}" = podman ] && [ "{{.PODMAN_ROOTLESS}}" = true ]; then
+        echo keep-id
+      else
+        printf '%s\n' "${USERNS_MODE:-}"
+      fi
+
+  COMPOSE_CMD:
+    sh: |
+      if [ "{{.ENGINE}}" = podman ]; then
+        if command -v podman-compose >/dev/null 2>&1; then
+          echo podman-compose
+        else
+          echo "podman compose"
+        fi
+      else
+        echo "docker compose"
+      fi
+
+  COMPOSE: '{{.COMPOSE_CMD}} -f compose.yaml'
+  DEV: '{{.COMPOSE_CMD}} -f compose.dev.yaml'
+  E2E: '{{.COMPOSE_CMD}} -f compose.test.yaml'
+  UP_FLAGS: '{{if eq .ENGINE "podman"}}--force-recreate{{end}}'
+  DATA_SOURCE:
+    sh: |
+      dir="${DATA_DIR:-$(sed -n 's/^DATA_DIR=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}"
+      realpath -m "${dir:-./data}"
+
+env:
+  BUILDAH_FORMAT: '{{.BUILDAH_FORMAT}}'
+  NOCTUAPLAN_UID: '{{.NOCTUAPLAN_UID}}'
+  NOCTUAPLAN_GID: '{{.NOCTUAPLAN_GID}}'
+  USERNS_MODE: '{{.USERNS_MODE}}'
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task: help
+
+  help:
+    desc: List the available tasks
+    silent: true
+    cmds:
+      - '"{{.TASK_EXE}}" --list'
+
+  build:
+    desc: Build the production container image
+    cmds:
+      - '{{.COMPOSE}} build'
+
+  up:
+    desc: Build if needed and start the container in the background
+    silent: true
+    cmds:
+      - mkdir -p "{{.DATA_SOURCE}}"
+      - '{{.COMPOSE}} up -d --build {{.UP_FLAGS}}'
+      - |
+        for i in $(seq 60); do
+          {{.COMPOSE}} exec -T noctuaplan /noctuaplan healthcheck >/dev/null 2>&1 && exit 0
+          sleep 0.5
+        done
+        echo "NoctuaPlan did not become healthy:"
+        {{.COMPOSE}} logs --tail=30
+        exit 1
+      - task: where
+
+  run:
+    desc: Same as up
+    cmds:
+      - task: up
+
+  where:
+    silent: true
+    cmds:
+      - |
+        setting() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -n 1 | tr -d "\"'"; }
+        port="${PORT-$(setting PORT)}"
+        addr="${BIND_ADDRESS-$(setting BIND_ADDRESS)}"
+        case "$addr" in ''|127.0.0.1|0.0.0.0) addr=localhost;; esac
+        echo "NoctuaPlan is running at http://$addr:${port:-8080}"
+        echo "Project files:        {{.DATA_SOURCE}}/projects"
+
+  down:
+    desc: Stop and remove the containers (project files are kept)
+    cmds:
+      - '{{.COMPOSE}} down'
+
+  stop:
+    desc: Same as down
+    cmds:
+      - task: down
+
+  restart:
+    desc: Restart the running container
+    cmds:
+      - '{{.COMPOSE}} restart'
+      - task: where
+
+  logs:
+    desc: Follow the container logs
+    cmds:
+      - '{{.COMPOSE}} logs -f --tail=100'
+
+  dev:
+    desc: Hot-reload development servers in containers (Ctrl+C stops)
+    cmds:
+      - mkdir -p "{{.DATA_SOURCE}}"
+      - |
+        echo "Open the Vite URL: http://localhost:${DEV_PORT:-$(sed -n 's/^DEV_PORT=//p' .env 2>/dev/null | grep . || echo 5173)}"
+      - '{{.DEV}} up --build'
+
+  test:
+    desc: Run unit, integration and component tests with coverage
+    cmds:
+      - task: test-go
+      - task: test-web
+
+  test-go:
+    desc: Run Go formatting, vet, race tests and coverage
+    cmds:
+      - '{{.ENGINE}} build -f Containerfile --target test-go -t noctuaplan-test-go .'
+      - '{{.ENGINE}} run --rm --network none noctuaplan-test-go'
+
+  test-web:
+    desc: Run frontend checks and tests with coverage
+    cmds:
+      - '{{.ENGINE}} build -f Containerfile --target test-web -t noctuaplan-test-web .'
+      - '{{.ENGINE}} run --rm --network none noctuaplan-test-web'
+
+  test-e2e:
+    desc: Run the browser tests against a throwaway NoctuaPlan
+    cmds:
+      - 'E2E="{{.E2E}}" sh scripts/test-e2e.sh'
+
+  test-all:
+    desc: Run test, then test-e2e
+    cmds:
+      - task: test
+      - task: test-e2e
+
+  clean:
+    desc: Remove containers, images and local build output (never ./data)
+    cmds:
+      - cmd: '{{.COMPOSE}} down --remove-orphans'
+        ignore_error: true
+      - cmd: '{{.DEV}} down --remove-orphans'
+        ignore_error: true
+      - cmd: '{{.ENGINE}} image rm -f noctuaplan:latest noctuaplan-dev-api noctuaplan-dev-web noctuaplan-test-go noctuaplan-test-web noctuaplan-e2e-app noctuaplan-e2e-runner'
+        ignore_error: true
+      - cmd: '{{.ENGINE}} image prune -f --filter label=org.noctuaplan.project=true'
+        ignore_error: true
+      - rm -rf web/node_modules web/dist e2e/node_modules test-results
+
+  clean-data:
+    desc: Delete ALL project files, after confirmation
+    silent: true
+    cmds:
+      - |
+        dir="{{.DATA_SOURCE}}"
+        printf 'This permanently deletes every project file in %s/projects\nType "delete" to confirm: ' "$dir"
+        read answer
+        if [ "$answer" != delete ]; then echo "Aborted; nothing was deleted."; exit 1; fi
+        {{.COMPOSE}} down && rm -f "$dir"/projects/*.yaml "$dir"/projects/.*.tmp-*

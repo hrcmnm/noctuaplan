@@ -8,10 +8,10 @@ services:
   noctuaplan:
     build: { context: ., dockerfile: Containerfile }
     image: noctuaplan:latest
-    # `make` passes your UID/GID so the files in the data directory stay yours.
+    # `task` passes your UID/GID so the files in the data directory stay yours.
     user: "${NOCTUAPLAN_UID:-1000}:${NOCTUAPLAN_GID:-1000}"
     # Rootless Podman needs keep-id so the container user is your host user
-    # (`make` sets USERNS_MODE; bare Compose users: put it in .env). Docker
+    # (`task` sets USERNS_MODE; bare Compose users: put it in .env). Docker
     # requires this to be empty, which is the default.
     userns_mode: "${USERNS_MODE:-}"
     ports:

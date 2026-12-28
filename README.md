@@ -11,39 +11,42 @@ describe file or tool compatibility.
 
 ## Quick start
 
-Requirements: `make`, plus Docker with Compose v2 or [Podman](#podman). The first build downloads the
-pinned base images and packages; running it needs no network.
+Requirements: [Task](https://taskfile.dev) 3 (`v3.55.0` or newer), plus Docker
+with Compose v2 or [Podman](#podman). Install Task with
+`go install github.com/go-task/task/v3/cmd/task@v3.55.0` or a package manager.
+The first build downloads the pinned base images and packages; running it needs
+no network.
 
 ```sh
 git clone <repository> noctuaplan && cd noctuaplan
-make up          # http://localhost:8080
+task up          # http://localhost:8080
 ```
 
 | Command | |
 | --- | --- |
-| `make` | list all targets |
-| `make up` / `make down` | start / stop; `./data` is never touched |
-| `make logs`, `make restart` | follow logs, restart |
-| `make dev` | hot reload at http://localhost:5173 |
-| `make test` | unit, integration and component tests with coverage, formatting and type checks |
-| `make test-e2e` | browser tests in headless Chromium |
-| `make test-all` | both of the above |
-| `make clean` | remove containers, images and local build output |
-| `make clean-data` | delete all projects (asks first) |
+| `task` | list all tasks |
+| `task up` / `task down` | start / stop; `./data` is never touched |
+| `task logs`, `task restart` | follow logs, restart |
+| `task dev` | hot reload at http://localhost:5173 |
+| `task test` | unit, integration and component tests with coverage, formatting and type checks |
+| `task test-e2e` | browser tests in headless Chromium |
+| `task test-all` | both of the above |
+| `task clean` | remove containers, images and local build output |
+| `task clean-data` | delete all projects (asks first) |
 
-`make clean` leaves Docker's shared BuildKit cache alone, because it also holds
+`task clean` leaves Docker's shared BuildKit cache alone, because it also holds
 other projects' layers; `docker builder prune` clears it.
 
-`make up` starts with no projects. `make dev` and the test suite seed a sample
+`task up` starts with no projects. `task dev` and the test suite seed a sample
 project into an empty data directory (`SEED_SAMPLE=1`).
 
 ## Podman
 
-Every `make` target works with Podman. It is picked automatically when Docker is
+Every `task` target works with Podman. It is picked automatically when Docker is
 not installed (or `docker` is Podman's shim); otherwise ask for it:
 
 ```sh
-make up ENGINE=podman
+task up ENGINE=podman
 ```
 
 Use the same `ENGINE` for later commands (`down`, `logs`, `clean`, ...), or
@@ -52,8 +55,8 @@ Use the same `ENGINE` for later commands (`down`, `logs`, `clean`, ...), or
 - `podman-compose` is used if installed. Otherwise `podman compose` delegates to
   Docker's Compose plugin, which needs `systemctl --user start podman.socket`.
 - The same `compose.yaml` serves both engines: rootless Podman needs
-  `USERNS_MODE=keep-id` so project files stay owned by you, and `make` sets it
-  automatically. To run Compose without `make`, uncomment `USERNS_MODE` in
+  `USERNS_MODE=keep-id` so project files stay owned by you, and `task` sets it
+  automatically. To run Compose without `task`, uncomment `USERNS_MODE` in
   `.env` (copy `.env.example`) and build with the health-check-preserving image
   format: `BUILDAH_FORMAT=docker podman-compose up -d --build`.
 - Rootless containers stop when you log out and do not return after a reboot
@@ -72,15 +75,16 @@ packages; the tests themselves run without network access and never touch
 | Layer | Where | Runner |
 | --- | --- | --- |
 | File format, atomic writes, conflicts, HTTP API | `cmd/`, `internal/` | `go test -race -cover` |
-| WBS, scheduling, critical path, seeded fuzz | `web/src/lib/`, `web/src/utils/` | Vitest |
+| WBS, scheduling, critical path, HTML export, seeded fuzz | `web/src/lib/`, `web/src/utils/` | Vitest |
 | Cell editing, shortcuts, columns, filters, theme | `web/src/components/` | Vitest, Testing Library, jsdom |
 | The built app in a real browser | `e2e/` | Playwright, headless Chromium |
 
-`make test-e2e` starts a throwaway NoctuaPlan on a temporary data directory and
+`task test-e2e` starts a throwaway NoctuaPlan on a temporary data directory and
 an internal network, using `compose.test.yaml` and `Containerfile.test`. Every
 browser test fails on a console error, an uncaught error or a request to another
 origin. Screenshots and traces of failures are written to `test-results/`.
 
+## Configuration
 
 Copy `.env.example` to `.env`. NoctuaPlan has **no login**, so it listens on
 `127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` only on a network where everyone may
@@ -112,8 +116,8 @@ code 2.
   reloading and keeping yours as a copy.
 - The format is described in [docs/file-format.md](docs/file-format.md).
 - `.yaml` is the only project file format. In the sidebar, **Export project**
-  asks for a format (project YAML or HTML report) and then where to
-  save it; **Import project** opens a file as a new one.
+  asks for a format (project YAML or HTML report) and then where to save it;
+  **Import project** opens a file as a new one.
 - The HTML report is a single self-contained, interactive file with the project
   summary, task grid, Gantt chart, notes, filters, column picker and calendar
   details.

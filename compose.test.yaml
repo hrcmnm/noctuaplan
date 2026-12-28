@@ -1,4 +1,4 @@
-# The end-to-end test stack, used by `make test-e2e`. It publishes no ports, has
+# The end-to-end test stack, used by `task test-e2e`. It publishes no ports, has
 # no route to the internet and writes only to the temporary E2E_DATA directory.
 name: noctuaplan-test
 
@@ -16,7 +16,7 @@ services:
       ALLOWED_HOSTS: noctuaplan
       SEED_SAMPLE: "1"
     volumes:
-      - ${E2E_DATA:?run through make test-e2e}:/app/data:z
+      - ${E2E_DATA:?run through task test-e2e}:/app/data:z
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -29,7 +29,7 @@ services:
     environment:
       BASE_URL: http://noctuaplan:8080
     volumes:
-      - ${E2E_DATA:?run through make test-e2e}:/data:z
+      - ${E2E_DATA:?run through task test-e2e}:/data:z
       - ./test-results:/results:z
     shm_size: 1gb
     depends_on: [noctuaplan]
