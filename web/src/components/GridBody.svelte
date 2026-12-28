@@ -100,7 +100,9 @@
           {:else if column.key === 'status'}
             <span class="pill {task.status}">{text}</span>
           {:else if column.editor === 'checkbox'}
-            <input type="checkbox" tabindex="-1" checked={text === 'true'} aria-label={column.title} onclick={(e) => (e.preventDefault(), e.stopPropagation(), app.startEdit(task.id, column.key))} />
+            {#key text}
+              <input type="checkbox" tabindex="-1" checked={text === 'true'} aria-label={column.title} onclick={(e) => (e.preventDefault(), e.stopPropagation(), app.startEdit(task.id, column.key))} />
+            {/key}
           {:else if column.key === 'notes'}
             <button class="notes" class:has={!!task.notes} aria-label="Open notes" onclick={() => (app.notesFor = task.id)}><Icon name="note" size={14} /></button>
           {:else}
