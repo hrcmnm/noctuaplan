@@ -180,8 +180,17 @@ tasks:
 
   test-e2e:
     desc: Run the browser tests against a throwaway NoctuaPlan
+    vars:
+      E2E_DATA:
+        sh: mktemp -d
+    env:
+      E2E_DATA: '{{.E2E_DATA}}'
     cmds:
-      - 'E2E="{{.E2E}}" sh scripts/test-e2e.sh'
+      - defer: '{{.E2E}} down -v >/dev/null 2>&1 || true; rm -rf "{{.E2E_DATA}}"'
+      - mkdir -p test-results
+      - '{{.E2E}} build'
+      - '{{.E2E}} up -d noctuaplan'
+      - '{{.E2E}} run --rm e2e'
 
   test-all:
     desc: Run test, then test-e2e
