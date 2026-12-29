@@ -3,6 +3,14 @@
 A self-hosted, file-backed WBS and Gantt project planner. Projects are plain
 YAML files on your disk. Nothing is loaded from the internet at runtime.
 
+## Fair Warning
+
+I built this for myself, and an AI did most of the typing while I supervised with
+beer. It works on my machine, which is legally a miracle. If it gets hungry and
+eats your project file—or throws up modern art all over your YAML—**that’s
+between you, God, and `git reflog`.** Provided "as-is" with zero warranty—use at
+your own risk and keep backups.
+
 NoctuaPlan is free software under the [MIT License](LICENSE). It is an
 independent open-source project, not affiliated with or endorsed by any
 commercial software vendor. All product and company names that appear
