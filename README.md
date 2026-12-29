@@ -48,6 +48,20 @@ other projects' layers; `docker builder prune` clears it.
 `task up` starts with no projects. `task dev` and the test suite seed a sample
 project into an empty data directory (`SEED_SAMPLE=1`).
 
+## Screenshots
+
+![NoctuaPlan split view with task grid and Gantt chart](docs/screenshots/split-view.png)
+
+*Split view — editable task grid alongside the Gantt timeline.*
+
+![NoctuaPlan Gantt view with critical path and dependencies](docs/screenshots/gantt-view.png)
+
+*Gantt view — dependencies, critical path, milestones, baselines and progress.*
+
+![NoctuaPlan grid view in the light theme](docs/screenshots/grid-view.png)
+
+*Grid view in the light theme — custom columns, checkboxes and roll-ups.*
+
 ## Podman
 
 Every `task` target works with Podman. It is picked automatically when Docker is
