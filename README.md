@@ -101,16 +101,51 @@ packages; the tests themselves run without network access and never touch
 | Cell editing, shortcuts, columns, filters, theme | `web/src/components/` | Vitest, Testing Library, jsdom |
 | The built app in a real browser | `e2e/` | Playwright, headless Chromium |
 
-`task test-e2e` starts a throwaway NoctuaPlan on a temporary data directory and
-an internal network, using `compose.test.yaml` and `Containerfile.test`. Every
+`task test-e2e` starts a throwaway NoctuaPlan plus a real HTTP/SSH git test server
+on a temporary data directory and an internal network, using `compose.test.yaml` and `Containerfile.test`. Every
 browser test fails on a console error, an uncaught error or a request to another
 origin. Screenshots and traces of failures are written to `test-results/`.
 
 ## Configuration
 
-Copy `.env.example` to `.env`. NoctuaPlan has **no login**, so it listens on
+Copy `.env.example` to `.env`. `PLUGIN_DIR` selects the read-only third-party plugin directory (`./plugins` by default). When running the server directly rather than in the normal image, `BUILTIN_PLUGIN_DIR` selects the built-in plugin directory (`./builtin-plugins` by default). NoctuaPlan has **no login**, so it listens on
 `127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` only on a network where everyone may
-read, change and delete every project.
+read, change and delete every project — and use any unlocked plugin vault.
+
+## Plugins and Git Sync
+
+NoctuaPlan ships the built-in **Git Sync** plugin. It synchronizes the open
+project with one YAML file in a git repository over HTTPS, HTTP, SSH or
+`git://`. Both SHA-1 and SHA-256 repositories are supported. Its Connect
+button lists branches and tags and shows a selectable
+repository file tree; public HTTP repositories can be browsed and pulled
+without credentials, while write credentials are requested only when pushing
+requires them. Push never merges or force-pushes: if the remote file changed
+since the last sync, NoctuaPlan shows a conflict instead of overwriting it. Pull
+shows a review with **Overwrite this project**, **Import as new project** and
+**Cancel**.
+
+Git Sync settings, SSH private keys, pinned SSH host-key fingerprints and sync
+baselines are stored in an encrypted vault at `data/vault/vault.json`. The
+first use creates a vault password; it cannot be recovered, and resetting the
+vault loses the stored settings and keys. HTTPS credentials and SSH passphrases
+are entered only when needed and live only until the plugin window closes. See
+[docs/plugins.md](docs/plugins.md#git-sync-user-guide) for provider token notes,
+URL forms, conflict rules and limitations.
+
+NoctuaPlan can also run optional, developer-installed third-party plugins from
+`./plugins` (or `PLUGIN_DIR`). Each plugin gets a sidebar button that opens its
+sandboxed UI directly. A plugin can read a canonical copy of the open project,
+offer files for explicit saving, and use an optional backend executable for
+two-way sync with external services. Project updates always come back as YAML
+for a user review. Applied changes are one normal undo step.
+
+A backend is trusted ordinary executable code with NoctuaPlan's permissions: it
+can use the network and access project files directly, so install only plugins
+you trust. The normal runtime image is distroless, so backends must be static
+binaries unless the image is customized. See [docs/plugins.md](docs/plugins.md)
+for the author guide, vault protocol, raw protocols, apply semantics, debugging
+and security limitations.
 
 ## Keyboard
 
@@ -167,6 +202,9 @@ next to the bundle.
 | --- | --- | --- | --- |
 | [Go](https://go.dev) standard library and runtime | 1.27.5 | BSD-3-Clause | Shipped (server binary) |
 | [go.yaml.in/yaml/v3](https://github.com/yaml/go-yaml) | 3.0.6 | MIT and Apache-2.0 | Shipped (YAML files) |
+| [go-git/v6](https://github.com/go-git/go-git) | 6.0.0-beta.2 | Apache-2.0 | Shipped (Git Sync; beta library release) |
+| [go-billy/v6](https://github.com/go-git/go-billy) | 6.0.0-beta.1 | Apache-2.0 | Shipped (in-memory git files) |
+| [golang.org/x/crypto](https://pkg.go.dev/golang.org/x/crypto) | 0.62.0 | BSD-3-Clause | Shipped (Argon2id and SSH) |
 | [Svelte](https://svelte.dev) | 5.61.1 | MIT | Shipped (UI runtime) |
 | [marked](https://github.com/markedjs/marked) | 18.4.2 | MIT | Shipped (Markdown notes) |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | 3.5.1 | MPL-2.0 OR Apache-2.0 | Shipped (notes sanitising) |
