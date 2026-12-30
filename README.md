@@ -17,6 +17,9 @@ commercial software vendor. All product and company names that appear
 anywhere are trademarks of their respective owners and are used only to
 describe file or tool compatibility.
 
+**Documentation:** the [NoctuaPlan wiki](docs/wiki/README.md) has user guides, the
+architecture, design decisions and future work.
+
 ## Quick start
 
 Requirements: [Task](https://taskfile.dev) 3 (`v3.55.0` or newer), plus Docker
