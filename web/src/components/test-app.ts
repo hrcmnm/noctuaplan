@@ -19,8 +19,9 @@ export const sampleDoc = () =>
 export async function renderApp(document: Doc = sampleDoc()) {
   localStorage.clear()
   location.hash = ''
-  Object.assign(app, { slug: null, doc: null, savedDoc: null, conflict: null, editing: null, active: null, dialog: null, toasts: [], settingsOpen: false, notesFor: null })
+  Object.assign(app, { slug: null, doc: null, savedDoc: null, conflict: null, editing: null, active: null, dialog: null, toasts: [], settingsOpen: false, activePlugin: null, pluginList: { plugins: [], errors: [] }, notesFor: null })
   app.prefs = { view: 'split', pxPerDay: PX_PER_DAY.day, critical: false, split: 900, sidebar: true, columns: { order: [], hidden: {}, widths: {} } }
+  vi.spyOn(api, 'plugins').mockResolvedValue({ plugins: [], errors: [] })
   vi.spyOn(api, 'list').mockResolvedValue([{ slug: 'test', name: 'Test', rev: '1', modified: '' }])
   vi.spyOn(api, 'get').mockImplementation(async () => ({ slug: 'test', rev: '1', document: structuredClone(document) }))
   const save = vi.spyOn(api, 'save').mockResolvedValue({ slug: 'test', rev: '2' })

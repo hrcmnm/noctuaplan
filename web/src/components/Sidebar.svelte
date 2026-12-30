@@ -43,6 +43,19 @@
       <button onclick={() => app.newProject()}><Icon name="plus" /> New project</button>
       <button onclick={() => file?.click()} title="Open a .yaml project file as a new project"><Icon name="upload" /> Import project</button>
       <button onclick={() => app.export()} disabled={!app.doc} title="Export the open project as YAML or HTML"><Icon name="download" /> Export project</button>
+      {#if app.pluginList.plugins.length || app.pluginList.errors.length}
+        <section class="plugins" aria-label="Plugins">
+          <h2>Plugins</h2>
+          <div class="plugin-buttons">
+            {#each app.pluginList.plugins as plugin (plugin.id)}
+              <button onclick={() => (app.activePlugin = plugin)} disabled={!app.doc} title={plugin.description}><Icon name="plug" /> <span>{plugin.name}</span></button>
+            {/each}
+            {#each app.pluginList.errors as broken (broken.directory)}
+              <button disabled title={broken.error}><Icon name="warning" /> <span>{broken.directory}</span></button>
+            {/each}
+          </div>
+        </section>
+      {/if}
       <input type="file" accept=".yaml" bind:this={file} onchange={picked} hidden />
     </footer>
   {/if}
@@ -61,4 +74,9 @@
   .project span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .actions { display: flex; justify-content: flex-end; padding: 0 4px 4px; }
   footer { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+  .plugins { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+  .plugins h2 { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 6px; }
+  .plugin-buttons { display: flex; flex-direction: column; gap: 6px; max-height: 32vh; overflow: auto; }
+  .plugin-buttons button { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .plugin-buttons span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

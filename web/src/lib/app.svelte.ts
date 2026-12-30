@@ -4,6 +4,7 @@ import { api, ApiError, type Change, type ProjectInfo } from './api'
 import { allColumns, type ColumnPrefs } from './columns'
 import { applyEdit, forSave, ROLLED_UP, setBaseline } from './edit'
 import { History } from './history'
+import type { PluginInfo, PluginList } from './plugins/protocol'
 import { saveFile } from './save'
 import { computeSchedule } from './schedule'
 import { exportHTML } from '../utils/htmlExport'
@@ -81,6 +82,8 @@ class App {
   dialog = $state.raw<DialogRequest | null>(null)
   notesFor = $state<string | null>(null)
   settingsOpen = $state(false)
+  activePlugin = $state.raw<PluginInfo | null>(null)
+  pluginList = $state.raw<PluginList>({ plugins: [], errors: [] })
 
   private rev = ''
   private history = new History<Doc>()
@@ -135,7 +138,8 @@ class App {
     window.addEventListener('beforeunload', (e) => {
       if (this.dirty) e.preventDefault()
     })
-    await this.refreshList()
+    await Promise.all([this.refreshList(), this.loadPlugins()])
+    window.addEventListener('focus', () => void this.loadPlugins())
     const wanted = decodeURIComponent(location.hash.slice(1))
     const first = this.projects.find((p) => p.slug === wanted) ?? this.projects.find((p) => !p.error) ?? this.projects[0]
     if (first) await this.open(first.slug)
@@ -174,6 +178,11 @@ class App {
     })
   }
 
+  /** Shows a modal alert and resolves when it is dismissed. */
+  alert(title: string, message: string): Promise<string | null> {
+    return this.ask({ title, message, confirmLabel: 'OK' })
+  }
+
   /** Runs disk operations one at a time, so their results cannot interleave. */
   private run<T>(job: () => Promise<T>): Promise<T | undefined> {
     const next = this.queue.then(job).catch((e) => {
@@ -182,6 +191,15 @@ class App {
     })
     this.queue = next
     return next
+  }
+
+
+  async loadPlugins() {
+    try {
+      this.pluginList = await api.plugins()
+    } catch {
+      this.pluginList = { plugins: [], errors: [] }
+    }
   }
 
   async refreshList() {
@@ -540,6 +558,27 @@ class App {
     await this.adopt(() => api.importArchive(text))
   }
 
+  async exportYaml(slug: string): Promise<string> {
+    const res = await fetch(api.exportUrl(slug))
+    if (!res.ok) throw new ApiError(res.status, `Could not export the project (${res.status}).`)
+    return res.text()
+  }
+
+  /** Validates and gathers everything a directly opened plugin may receive. */
+  async preparePluginRun(plugin: PluginInfo): Promise<{ plugin: PluginInfo; slug: string; base: Doc; yaml?: string }> {
+    if (!this.doc || !this.slug) throw new Error('Open a project before running a plugin.')
+    const slug = this.slug
+    await this.flush()
+    if (this.slug !== slug) throw new Error('The open project changed; run the plugin again.')
+    if (this.conflict) throw new Error('Resolve the file conflict before running a plugin.')
+    if (this.saveFailed) throw new Error('Save the project successfully before running a plugin.')
+    if (this.dirty) throw new Error('The project has unsaved changes.')
+    let yaml: string | undefined
+    if (plugin.capabilities.includes('project:read')) yaml = await this.exportYaml(slug)
+    if (this.slug !== slug || !this.doc) throw new Error('The open project changed; run the plugin again.')
+    return { plugin, slug, base: this.doc, ...(yaml !== undefined && { yaml }) }
+  }
+
   async export() {
     const { slug, doc, schedule } = this
     if (!slug || !doc || !schedule) return
@@ -561,11 +600,7 @@ class App {
           mime: 'text/yaml',
           description: 'NoctuaPlan project',
           extensions: ['.yaml'],
-          content: async () => {
-            const res = await fetch(api.exportUrl(slug))
-            if (!res.ok) throw new ApiError(res.status, `Could not export the project (${res.status}).`)
-            return res.text()
-          },
+          content: () => this.exportYaml(slug),
         })
       } else {
         await saveFile({

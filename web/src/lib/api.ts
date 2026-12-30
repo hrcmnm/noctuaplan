@@ -1,4 +1,5 @@
 import type { Doc } from './types'
+import type { PluginList } from './plugins/protocol'
 
 export interface ProjectInfo {
   slug: string
@@ -28,8 +29,8 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: string, url: string, body?: string, headers: Record<string, string> = {}): Promise<T> {
-  const res = await fetch(url, { method, body, headers: { 'X-NoctuaPlan': '1', ...headers } })
+async function call<T>(method: string, url: string, body?: string, headers: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, { method, body, headers: { 'X-NoctuaPlan': '1', ...headers }, signal })
   if (!res.ok) {
     const failure = await res.json().catch(() => ({}))
     throw new ApiError(res.status, failure.error ?? `${res.status} ${res.statusText}`)
@@ -48,4 +49,11 @@ export const api = {
   rename: (slug: string, name: string) => call<Saved>('POST', `${project(slug)}/rename`, JSON.stringify({ name })),
   remove: (slug: string) => call<void>('DELETE', project(slug)),
   exportUrl: (slug: string) => `${project(slug)}/export`,
+  plugins: () => call<PluginList>('GET', '/api/plugins'),
+  preview: (yaml: string, signal?: AbortSignal) => call<{ document: Doc }>('POST', '/api/preview', yaml, {}, signal),
+  vaultStatus: () => call<{ initialized: boolean; unlocked: boolean; error?: string }>('GET', '/api/vault'),
+  vaultUnlock: (password: string) => call<{ initialized: boolean; unlocked: boolean }>('POST', '/api/vault/unlock', JSON.stringify({ password })),
+  vaultLock: () => call<{ initialized: boolean; unlocked: boolean }>('POST', '/api/vault/lock', '{}'),
+  vaultReset: () => call<{ initialized: boolean; unlocked: boolean }>('POST', '/api/vault/reset', '{}'),
+  vaultCopy: (plugin: string, from: string, to: string) => call<void>('POST', `/api/plugins/${encodeURIComponent(plugin)}/vault/copy`, JSON.stringify({ from, to })),
 }

@@ -20,6 +20,10 @@ export default defineConfig({
   server: {
     // Dependencies are installed one level up inside the dev container.
     fs: { allow: ['..'] },
-    proxy: { '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:8080' } },
+    headers: { 'Content-Security-Policy': "frame-src 'self'" },
+    proxy: {
+      '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:8080' },
+      '/plugins/': { target: process.env.API_URL ?? 'http://127.0.0.1:8080' },
+    },
   },
 })

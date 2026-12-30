@@ -3,6 +3,7 @@
   import { app } from '../lib/app.svelte'
   import Dialog from './Dialog.svelte'
   import NotesDrawer from './NotesDrawer.svelte'
+  import PluginWindow from './PluginWindow.svelte'
   import SettingsModal from './SettingsModal.svelte'
   import Sidebar from './Sidebar.svelte'
   import Toolbar from './Toolbar.svelte'
@@ -12,7 +13,7 @@
 
   /** Undo and redo work everywhere except inside text fields, which keep their own. */
   function keydown(e: KeyboardEvent) {
-    if (!(e.ctrlKey || e.metaKey) || app.dialog || app.settingsOpen) return
+    if (!(e.ctrlKey || e.metaKey) || app.dialog || app.settingsOpen || app.activePlugin) return
     if ((e.target as HTMLElement).closest('input:not([type=checkbox]):not([type=range]), textarea')) return
     const key = e.key.toLowerCase()
     if (key === 'z' && !e.shiftKey) app.undo()
@@ -56,6 +57,7 @@
   {#key app.notesFor}<NotesDrawer id={app.notesFor} />{/key}
 {/if}
 {#if app.settingsOpen && app.doc}<SettingsModal />{/if}
+{#if app.activePlugin && app.doc}<PluginWindow plugin={app.activePlugin} />{/if}
 {#if app.dialog}
   {#key app.dialog}<Dialog request={app.dialog} />{/key}
 {/if}

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { saveFile } from './save'
 
 type Picker = (options?: { suggestedName?: string; types?: unknown[] }) => Promise<{
-  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>
+  createWritable(): Promise<{ write(data: string | Blob): Promise<void>; close(): Promise<void> }>
 }>
 
 const target = window as unknown as { showSaveFilePicker?: Picker }
@@ -33,6 +33,15 @@ describe('saveFile', () => {
     })
     expect(write).toHaveBeenCalledWith('<h1>Hi</h1>')
     expect(close).toHaveBeenCalled()
+  })
+
+  it('writes binary blobs unchanged', async () => {
+    const write = vi.fn().mockResolvedValue(undefined)
+    const close = vi.fn().mockResolvedValue(undefined)
+    target.showSaveFilePicker = vi.fn(async () => ({ createWritable: async () => ({ write, close }) })) as unknown as Picker
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'application/octet-stream' })
+    await saveFile({ name: 'out.bin', mime: 'application/octet-stream', content: () => blob })
+    expect(write).toHaveBeenCalledWith(blob)
   })
 
   it('does nothing when the user cancels the save dialog', async () => {

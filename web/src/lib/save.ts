@@ -3,11 +3,11 @@ export interface SaveFileOptions {
   mime: string
   description?: string
   extensions?: string[]
-  content: () => string | Promise<string>
+  content: () => string | Blob | Promise<string | Blob>
 }
 
 interface Writable {
-  write(data: string): Promise<void>
+  write(data: string | Blob): Promise<void>
   close(): Promise<void>
 }
 
@@ -24,9 +24,10 @@ type SaveFilePicker = (options?: PickerOptions) => Promise<FileHandle>
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
-function download(name: string, mime: string, content: string): void {
+function download(name: string, mime: string, content: string | Blob): void {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([content], { type: mime }))
+  const blob = typeof content === 'string' ? new Blob([content], { type: mime }) : content
+  link.href = URL.createObjectURL(blob)
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
