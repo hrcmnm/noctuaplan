@@ -122,6 +122,8 @@
   .plugin-summary p { white-space: pre-wrap; margin-bottom: 0; }
   .counts, .muted, .choice-copy { color: var(--muted); }
   .review-content { overflow: auto; min-height: 0; max-height: 58vh; padding-right: 4px; }
+  :global(.plugin-window.resized) .review { flex: 1 1 auto; overflow: hidden; }
+  :global(.plugin-window.resized) .review-content { flex: 1 1 auto; max-height: none; }
   .task-entry { border: 1px solid var(--line); border-radius: 7px; padding: 9px; margin-bottom: 8px; background: var(--bg-elevated); }
   .task-entry h5 { margin-bottom: 7px; }
   .removed-entry { color: var(--critical); background: color-mix(in srgb, var(--critical) 8%, transparent); }

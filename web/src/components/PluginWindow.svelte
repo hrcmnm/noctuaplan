@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  import type { Rect } from '../lib/plugins/resize'
+
+  let rememberedWindowRect: Rect | null = null
+</script>
+
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { api, ApiError } from '../lib/api'
@@ -6,6 +12,7 @@
   import { formatDiff } from '../lib/plugins/format'
   import { streamNDJSON, type BackendEvent } from '../lib/plugins/ndjson'
   import type { Artifact, PluginInfo } from '../lib/plugins/protocol'
+  import { clampRectToViewport, resizeCursor, resizeDirections, resizeRect, type ResizeDirection } from '../lib/plugins/resize'
   import { PluginSession } from '../lib/plugins/session'
   import { saveFile } from '../lib/save'
   import type { Doc } from '../lib/types'
@@ -50,6 +57,10 @@
   let vaultPassword = $state('')
   let vaultRepeat = $state('')
   let vaultBusy = $state(false)
+  let windowRect = $state.raw<Rect | null>(rememberedWindowRect)
+  let resizing = $state.raw<{ direction: ResizeDirection; pointerId: number; start: Rect; pointerX: number; pointerY: number } | null>(null)
+
+  const explicitWindowStyle = $derived(windowRect ? `left:${windowRect.x}px; top:${windowRect.y}px; width:${windowRect.width}px; height:${windowRect.height}px; margin:0;` : undefined)
 
   const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
   const usesVault = plugin.capabilities.includes('vault')
@@ -63,8 +74,20 @@
 
   onMount(() => {
     element?.showModal()
+    const header = element?.querySelector('header')
+    header?.addEventListener('dblclick', resetWindowSize)
+    const reclamp = () => {
+      if (!windowRect) return
+      windowRect = clampRectToViewport(windowRect, { width: window.innerWidth, height: window.innerHeight })
+      rememberedWindowRect = windowRect
+    }
+    window.addEventListener('resize', reclamp)
+    reclamp()
     void start()
     return () => {
+      window.removeEventListener('resize', reclamp)
+      header?.removeEventListener('dblclick', resetWindowSize)
+      document.body.classList.remove('plugin-resizing')
       cleanup()
       if (app.activePlugin?.id === plugin.id) app.activePlugin = null
     }
@@ -95,6 +118,46 @@
     starting = false
     vaultPassword = ''
     vaultRepeat = ''
+  }
+
+  function viewportSize() {
+    return { width: window.innerWidth, height: window.innerHeight }
+  }
+
+  function beginResize(direction: ResizeDirection, event: PointerEvent) {
+    if (!element || resizing) return
+    event.preventDefault()
+    event.stopPropagation()
+    const box = element.getBoundingClientRect()
+    const start = { x: box.left, y: box.top, width: box.width, height: box.height }
+    resizing = { direction, pointerId: event.pointerId, start, pointerX: event.clientX, pointerY: event.clientY }
+    document.body.classList.add('plugin-resizing')
+    try {
+      ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+    } catch {
+    }
+  }
+
+  function moveResize(event: PointerEvent) {
+    if (!resizing || resizing.pointerId !== event.pointerId) return
+    event.preventDefault()
+    event.stopPropagation()
+    windowRect = resizeRect(resizing.start, resizing.direction, event.clientX - resizing.pointerX, event.clientY - resizing.pointerY, viewportSize())
+    rememberedWindowRect = windowRect
+  }
+
+  function endResize(event: PointerEvent) {
+    if (!resizing || resizing.pointerId !== event.pointerId) return
+    event.preventDefault()
+    event.stopPropagation()
+    resizing = null
+    document.body.classList.remove('plugin-resizing')
+  }
+
+  function resetWindowSize(event: MouseEvent) {
+    if ((event.target as HTMLElement).closest('button')) return
+    rememberedWindowRect = null
+    windowRect = null
   }
 
   function closeWindow(note?: string) {
@@ -406,7 +469,27 @@
   const formattedReview = $derived(review ? formatDiff(review.diff, review.base, review.document) : null)
 </script>
 
-<dialog class="plugin-window" bind:this={element} oncancel={(e) => (e.preventDefault(), closeWindow())} onclose={dialogClosed}>
+<dialog
+  class="plugin-window"
+  class:resized={!!windowRect}
+  style={explicitWindowStyle}
+  bind:this={element}
+  oncancel={(e) => (e.preventDefault(), closeWindow())}
+  onclose={dialogClosed}
+>
+  {#each resizeDirections as direction (direction)}
+    <div
+      class="resize-handle resize-{direction}"
+      style:cursor={resizeCursor(direction)}
+      data-resize={direction}
+      aria-hidden="true"
+      onpointerdown={(e) => beginResize(direction, e)}
+      onpointermove={moveResize}
+      onpointerup={endResize}
+      onpointercancel={endResize}
+      onlostpointercapture={endResize}
+    ></div>
+  {/each}
   <header>
     <div>
       <h2>{plugin.name}</h2>
@@ -418,6 +501,7 @@
     </div>
   </header>
 
+  <div class="plugin-body">
   {#if vaultMode}
     <section class="vault" aria-label="Plugin vault">
       {#if vaultMode === 'create'}
@@ -461,7 +545,7 @@
   {/if}
 
   {#if prepared && !fatal}
-    <iframe bind:this={frame} class:concealed={!!review} title={plugin.name} sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    <iframe bind:this={frame} class:concealed={!!review} class:dragging={!!resizing} title={plugin.name} sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
   {/if}
 
   {#if artifacts.length}
@@ -486,17 +570,33 @@
       onImport={() => void importReview()}
     />
   {/if}
+  </div>
 </dialog>
 
 <style>
-  .plugin-window { width: min(900px, 96vw); max-width: 96vw; }
-  header { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 8px; }
+  .plugin-window { width: min(900px, 96vw); max-width: 96vw; overflow: hidden; display: flex; flex-direction: column; }
+  .plugin-window.resized { position: fixed; right: auto; bottom: auto; max-width: none; max-height: none; box-sizing: border-box; }
+  header { flex: none; display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 8px; user-select: none; }
   h2, h3, p { margin-top: 0; }
   header h2 { margin-bottom: 3px; }
   header p, .muted, small, .vault p { color: var(--muted); }
   .header-actions { display: flex; align-items: center; gap: 8px; }
-  iframe { width: 100%; height: 65vh; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .plugin-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+  iframe { width: 100%; height: 65vh; flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+  .plugin-window.resized iframe { flex: 1 1 auto; height: auto; min-height: 120px; }
   iframe.concealed { display: none; }
+  iframe.dragging { pointer-events: none; }
+  .resize-handle { position: absolute; z-index: 5; touch-action: none; }
+  .resize-n { top: 0; left: 14px; right: 14px; height: 8px; }
+  .resize-s { bottom: 0; left: 14px; right: 14px; height: 8px; }
+  .resize-e { right: 0; top: 14px; bottom: 14px; width: 8px; }
+  .resize-w { left: 0; top: 14px; bottom: 14px; width: 8px; }
+  .resize-ne, .resize-nw, .resize-se, .resize-sw { width: 14px; height: 14px; z-index: 6; }
+  .resize-ne { top: 0; right: 0; }
+  .resize-nw { top: 0; left: 0; }
+  .resize-se { bottom: 0; right: 0; }
+  .resize-sw { bottom: 0; left: 0; }
+  :global(body.plugin-resizing) { user-select: none; }
   .banner { display: flex; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--critical); border-radius: 8px; color: var(--critical); margin: 8px 0; }
   .vault { max-width: 560px; margin: 12px auto; width: 100%; display: flex; flex-direction: column; gap: 10px; }
   .vault label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }

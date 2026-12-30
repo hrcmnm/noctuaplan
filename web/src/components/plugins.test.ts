@@ -83,6 +83,42 @@ describe('plugin sidebar and window', () => {
     expect(fetch).toHaveBeenCalledWith('/api/projects/test/export')
   })
 
+  it('resizes with a pointer, remembers the geometry and resets from the header', async () => {
+    const { user } = await renderApp()
+    const iframe = await openPlugin(user)
+    const dialog = document.querySelector<HTMLDialogElement>('dialog.plugin-window')!
+    const box = { x: 300, y: 200, width: 600, height: 400, top: 200, left: 300, right: 900, bottom: 600, toJSON: () => ({}) }
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(box as DOMRect)
+    const originalSrc = iframe.src
+
+    const handle = dialog.querySelector<HTMLElement>('[data-resize="se"]')!
+    await fireEvent.pointerDown(handle, { pointerId: 7, clientX: 900, clientY: 600 })
+    expect(dialog.classList.contains('resized')).toBe(false)
+    expect(dialog.style.width).toBe('')
+    await fireEvent.pointerMove(handle, { pointerId: 7, clientX: 960, clientY: 650 })
+    expect(dialog.style.width).toBe('660px')
+    expect(dialog.style.height).toBe('450px')
+    expect(dialog.style.left).toBe('300px')
+    expect(dialog.style.top).toBe('200px')
+    expect(iframe.classList.contains('dragging')).toBe(true)
+    expect(document.body.classList.contains('plugin-resizing')).toBe(true)
+    await fireEvent.pointerUp(handle, { pointerId: 7, clientX: 960, clientY: 650 })
+    expect(iframe.classList.contains('dragging')).toBe(false)
+    expect(document.body.classList.contains('plugin-resizing')).toBe(false)
+    expect(iframe.src).toBe(originalSrc)
+
+    await user.click(screen.getByRole('button', { name: 'Close plugin' }))
+    await openPlugin(user)
+    const reopened = document.querySelector<HTMLDialogElement>('dialog.plugin-window')!
+    expect(reopened.style.width).toBe('660px')
+    expect(reopened.style.height).toBe('450px')
+
+    await user.dblClick(reopened.querySelector('header')!)
+    expect(reopened.classList.contains('resized')).toBe(false)
+    expect(reopened.style.width).toBe('')
+    await user.click(screen.getByRole('button', { name: 'Close plugin' }))
+  })
+
   it('shows broken plugins disabled and opens nothing without a document', async () => {
     const { user } = await renderApp()
     vi.mocked(api.plugins).mockResolvedValue({ plugins: [plugin()], errors: [{ directory: 'broken', error: 'bad manifest' }] })

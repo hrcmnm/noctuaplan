@@ -1,7 +1,7 @@
 import { dragBar, expect, loadPlan, readProject, test } from './fixtures'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { FrameLocator, Page } from '@playwright/test'
+import type { FrameLocator, Locator, Page } from '@playwright/test'
 
 const control = 'http://git:9000'
 const password = 'correct-horse'
@@ -272,3 +272,68 @@ test('sha256 public repositories connect, pull and push', async ({ page }) => {
   expect(pushed).not.toBe(original)
 })
 
+
+test('plugin window resizes in all directions without reloading the plugin', async ({ page }) => {
+  await page.addInitScript(() => { if (window === window.top) localStorage.setItem('noctuaplan.theme', 'dark') })
+  await loadPlan(page, 'Resize check')
+  await page.getByRole('button', { name: 'Git Sync' }).click()
+  const dialog = page.locator('dialog.plugin-window')
+  const frame = gitFrame(page)
+  await expect(frame.locator('#message')).toBeVisible()
+  await frame.locator('#message').fill('typed text survives resizing')
+
+  const boxOf = async (locator: Locator) => {
+    const box = await locator.boundingBox()
+    if (!box) throw new Error('missing bounding box')
+    return box
+  }
+  const iframeBox = () => boxOf(page.locator('iframe[title="Git Sync"]'))
+  const initialIframe = await iframeBox()
+
+  const expectClose = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThanOrEqual(2)
+  const dragHandle = async (direction: string, dx: number, dy: number) => {
+    const before = await boxOf(dialog)
+    const handleBox = await boxOf(dialog.locator(`[data-resize="${direction}"]`))
+    const x = handleBox.x + handleBox.width / 2
+    const y = handleBox.y + handleBox.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y + dy, { steps: 8 })
+    await page.mouse.up()
+    const after = await boxOf(dialog)
+    const widthDelta = direction.includes('e') ? dx : direction.includes('w') ? -dx : 0
+    const heightDelta = direction.includes('s') ? dy : direction.includes('n') ? -dy : 0
+    expectClose(after.width, before.width + widthDelta)
+    expectClose(after.height, before.height + heightDelta)
+    if (direction.includes('e')) expectClose(after.x, before.x)
+    if (direction.includes('w')) expectClose(after.x + after.width, before.x + before.width)
+    if (direction.includes('s')) expectClose(after.y, before.y)
+    if (direction.includes('n')) expectClose(after.y + after.height, before.y + before.height)
+    return after
+  }
+
+  // West and northwest deliberately move inward, passing over the iframe surface.
+  for (const [direction, dx, dy] of [
+    ['n', 0, -50],
+    ['s', 0, 50],
+    ['e', 90, 0],
+    ['w', 90, 0],
+    ['ne', 80, -50],
+    ['nw', 80, 50],
+    ['se', 90, 50],
+    ['sw', -80, 50],
+  ] as const) {
+    await dragHandle(direction, dx, dy)
+    await expect(frame.locator('#message')).toHaveValue('typed text survives resizing')
+    await page.locator('.plugin-window header').dblclick()
+    await expect(dialog).not.toHaveClass(/resized/)
+  }
+
+  await dragHandle('se', 180, 100)
+  const enlargedIframe = await iframeBox()
+  expect(enlargedIframe.width).toBeGreaterThan(initialIframe.width + 150)
+  expect(enlargedIframe.height).toBeGreaterThan(initialIframe.height + 70)
+  await expect(frame.locator('#message')).toHaveValue('typed text survives resizing')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.screenshot({ path: '/results/resize.png' })
+})
