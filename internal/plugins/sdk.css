@@ -1,0 +1,151 @@
+/* Theme and native control styles for NoctuaPlan plugin documents. The host sets
+   data-theme on the document element through noctuaplan.js. */
+
+:root, :root[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #ffffff;
+  --bg-chrome: #f8fafc;
+  --bg-elevated: #f8fafc;
+  --bg-control: #ffffff;
+  --bg-row-hover: #f1f5f9;
+  --bg-row-selected: #e3f5ec;
+
+  /* Borders */
+  --border-focus: #047857;
+  --border-subtle: #eceff4;
+  --border-strong: #d8dee8;
+  --selected-edge: transparent;
+
+  /* Text */
+  --text: #0f172a;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+
+  /* Interactive accent */
+  --accent: #047857;
+
+  /* Gantt */
+  --offday: #f1f4f8;
+  --grid-line: #eceff4;
+  --summary: #334155;
+  --milestone: #7c3aed;
+  --baseline: #94a3b8;
+  --link: #94a3b8;
+  --critical: #dc143c;
+  --bar-task: #a7f3d0;
+  --bar-done: #047857;
+  --bar-task-complete: #c7d2fe;
+  --bar-done-complete: #4f46e5;
+  --bar-task-blocked: #fca5a5;
+  --bar-done-blocked: #dc2626;
+  --bar-task-review: #fcd34d;
+  --bar-done-review: #d97706;
+  --bar-sumdone: #10b981;
+
+  /* Status pills */
+  --pill-progress-bg: #d1fae5;
+  --pill-progress-fg: #065f46;
+  --pill-blocked-bg: #fee2e2;
+  --pill-blocked-fg: #991b1b;
+  --pill-review-bg: #fef3c7;
+  --pill-review-fg: #92400e;
+  --pill-complete-bg: #e0e7ff;
+  --pill-complete-fg: #3730a3;
+
+  /* Feedback */
+  --banner-bg: #fef3c7;
+  --banner-fg: #78350f;
+  --banner-line: #f59e0b;
+  --toast-bg: #111827;
+  --toast-error-bg: #b91c1c;
+  --shadow: 0 8px 28px rgb(15 23 42 / 0.18);
+
+  /* Legacy aliases used across components */
+  --bg: var(--bg-canvas);
+  --panel: var(--bg-chrome);
+  --muted: var(--text-secondary);
+  --line: var(--border-strong);
+  --line-soft: var(--border-subtle);
+  --selected: var(--bg-row-selected);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces: neutral dark greys, zero blue tint */
+  --bg-canvas: #1e1e1e;
+  --bg-chrome: #181818;
+  --bg-elevated: #252526;
+  --bg-control: #252526;
+  --bg-row-hover: #2a2d2e;
+  --bg-row-selected: #04395e;
+
+  /* Borders */
+  --border-focus: #0078d4;
+  --border-subtle: #2b2b2b;
+  --border-strong: #3c3c3c;
+  --selected-edge: #0078d4;
+
+  /* Text */
+  --text: #cccccc;
+  --text-secondary: #9d9d9d;
+  --text-muted: #6e7681;
+
+  /* Interactive accent */
+  --accent: #0078d4;
+
+  /* Gantt: emerald tasks, indigo milestones and completed, red critical */
+  --offday: rgb(255 255 255 / 0.03);
+  --grid-line: #2b2b2b;
+  --summary: #e5e5e5;
+  --milestone: #818cf8;
+  --baseline: #5a5a5a;
+  --link: #858585;
+  --critical: #f14c4c;
+  --bar-task: #10b981;
+  --bar-done: #34d399;
+  --bar-task-complete: #312e81;
+  --bar-done-complete: #818cf8;
+  --bar-task-blocked: #7f1d1d;
+  --bar-done-blocked: #f14c4c;
+  --bar-task-review: #78350f;
+  --bar-done-review: #fbbf24;
+  --bar-sumdone: #34d399;
+
+  /* Status pills */
+  --pill-progress-bg: rgb(16 185 129 / 0.18);
+  --pill-progress-fg: #34d399;
+  --pill-blocked-bg: rgb(244 76 76 / 0.16);
+  --pill-blocked-fg: #f14c4c;
+  --pill-review-bg: rgb(251 191 36 / 0.14);
+  --pill-review-fg: #fcd34d;
+  --pill-complete-bg: rgb(129 140 248 / 0.16);
+  --pill-complete-fg: #a5b4fc;
+
+  /* Feedback */
+  --banner-bg: rgb(251 191 36 / 0.14);
+  --banner-fg: #fcd34d;
+  --banner-line: rgb(251 191 36 / 0.35);
+  --toast-bg: #252526;
+  --toast-error-bg: #b91c1c;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.55);
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { font: 13px/1.4 'Inter Variable', system-ui, sans-serif; background: var(--bg-chrome); color: var(--text); padding: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-control); cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; background: var(--bg-control); }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
+label { display: block; margin: 10px 0; }
+label input:not([type='checkbox']):not([type='radio']), label select, label textarea { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; }
+fieldset { border: 1px solid var(--border-strong); border-radius: 6px; margin: 10px 0; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.error, [role='alert'] { color: var(--critical); white-space: pre-wrap; }
+:focus-visible { outline: 1.5px solid var(--border-focus); outline-offset: 1px; }
