@@ -75,6 +75,10 @@ vars:
     sh: |
       dir="${DATA_DIR:-$(sed -n 's/^DATA_DIR=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}"
       realpath -m "${dir:-./data}"
+  PLUGIN_SOURCE:
+    sh: |
+      dir="${PLUGIN_DIR:-$(sed -n 's/^PLUGIN_DIR=//p' .env 2>/dev/null | tail -n 1 | tr -d "\"'")}"
+      realpath -m "${dir:-./plugins}"
 
 env:
   BUILDAH_FORMAT: '{{.BUILDAH_FORMAT}}'
@@ -103,7 +107,7 @@ tasks:
     desc: Build if needed and start the container in the background
     silent: true
     cmds:
-      - mkdir -p "{{.DATA_SOURCE}}"
+      - mkdir -p "{{.DATA_SOURCE}}" "{{.PLUGIN_SOURCE}}"
       - '{{.COMPOSE}} up -d --build {{.UP_FLAGS}}'
       - |
         for i in $(seq 60); do
@@ -155,7 +159,7 @@ tasks:
   dev:
     desc: Hot-reload development servers in containers (Ctrl+C stops)
     cmds:
-      - mkdir -p "{{.DATA_SOURCE}}"
+      - mkdir -p "{{.DATA_SOURCE}}" "{{.PLUGIN_SOURCE}}"
       - |
         echo "Open the Vite URL: http://localhost:${DEV_PORT:-$(sed -n 's/^DEV_PORT=//p' .env 2>/dev/null | grep . || echo 5173)}"
       - '{{.DEV}} up --build'
@@ -181,16 +185,19 @@ tasks:
   test-e2e:
     desc: Run the browser tests against a throwaway NoctuaPlan
     vars:
-      E2E_DATA:
+      E2E_TMP:
         sh: mktemp -d
     env:
-      E2E_DATA: '{{.E2E_DATA}}'
+      E2E_DATA: '{{.E2E_TMP}}/data'
+      E2E_PLUGINS: '{{.E2E_TMP}}/plugins'
     cmds:
-      - defer: '{{.E2E}} down -v >/dev/null 2>&1 || true; rm -rf "{{.E2E_DATA}}"'
-      - mkdir -p test-results
+      - defer: '{{.E2E}} down -v >/dev/null 2>&1 || true; rm -rf "{{.E2E_TMP}}"'
+      - mkdir -p test-results "{{.E2E_TMP}}/data" "{{.E2E_TMP}}/plugins"
       - '{{.E2E}} build'
       - '{{.E2E}} up -d noctuaplan'
       - '{{.E2E}} run --rm e2e'
+      - '{{.E2E}} restart noctuaplan'
+      - '{{.E2E}} run --rm -e VAULT_RESTART_AFTER=1 e2e node_modules/.bin/playwright test vaultrestart.spec.ts'
 
   test-all:
     desc: Run test, then test-e2e
@@ -205,7 +212,7 @@ tasks:
         ignore_error: true
       - cmd: '{{.DEV}} down --remove-orphans'
         ignore_error: true
-      - cmd: '{{.ENGINE}} image rm -f noctuaplan:latest noctuaplan-dev-api noctuaplan-dev-web noctuaplan-test-go noctuaplan-test-web noctuaplan-e2e-app noctuaplan-e2e-runner'
+      - cmd: '{{.ENGINE}} image rm -f noctuaplan:latest noctuaplan-dev-api noctuaplan-dev-web noctuaplan-test-go noctuaplan-test-web noctuaplan-test-git noctuaplan-e2e-app noctuaplan-e2e-runner'
         ignore_error: true
       - cmd: '{{.ENGINE}} image prune -f --filter label=org.noctuaplan.project=true'
         ignore_error: true

@@ -34,6 +34,8 @@ RUN go mod download
 FROM go-deps AS test-go
 COPY cmd ./cmd
 COPY internal ./internal
+COPY pluginsdk ./pluginsdk
+COPY builtin ./builtin
 COPY scripts ./scripts
 CMD ["sh", "scripts/test-go.sh"]
 
@@ -43,19 +45,47 @@ ENV HOME=/tmp GOCACHE=/tmp/gocache
 FROM go-deps AS build
 COPY cmd ./cmd
 COPY internal ./internal
+COPY pluginsdk ./pluginsdk
+COPY builtin ./builtin
+COPY LICENSE ./LICENSE
 COPY --from=web-build /deps/web/dist ./internal/webui/dist
-COPY LICENSE /out/licenses/NoctuaPlan-LICENSE
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/noctuaplan ./cmd/noctuaplan && mkdir /out/data \
- && d="$(go list -m -f '{{.Dir}}' go.yaml.in/yaml/v3)" && cp "$d/LICENSE" /out/licenses/go-yaml-LICENSE && cp "$d/NOTICE" /out/licenses/go-yaml-NOTICE \
- && cp "$(go env GOROOT)/LICENSE" /out/licenses/go-LICENSE
+RUN mkdir -p /out/licenses /out/data /out/plugins /out/builtin-plugins/git-sync \
+ && cp builtin/git-sync/manifest.json builtin/git-sync/index.html builtin/git-sync/app.js builtin/git-sync/style.css /out/builtin-plugins/git-sync/ \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/noctuaplan ./cmd/noctuaplan \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/builtin-plugins/git-sync/backend ./builtin/git-sync \
+ && cp LICENSE /out/licenses/noctuaplan-LICENSE \
+ && cp "$(go env GOROOT)/LICENSE" /out/licenses/go-LICENSE \
+ && go list -m -f '{{.Path}} {{.Dir}}' all | while read -r mod dir; do \
+      { [ "$mod" = noctuaplan ] || [ -z "$dir" ]; } && continue; \
+      file=$(find "$dir" -maxdepth 1 -type f \( -iname 'LICENSE' -o -iname 'LICENSE.*' -o -iname 'COPYING' \) -print -quit); \
+      if [ -n "$file" ]; then cp "$file" "/out/licenses/$(printf '%s' "$mod" | tr '/.' '__')-LICENSE"; fi; \
+      notice=$(find "$dir" -maxdepth 1 -type f -iname 'NOTICE*' -print -quit); \
+      if [ -n "$notice" ]; then cp "$notice" "/out/licenses/$(printf '%s' "$mod" | tr '/.' '__')-NOTICE"; fi; \
+    done
+
+
+FROM go-deps AS git-server-build
+COPY cmd/gittestserver ./cmd/gittestserver
+COPY internal/gittest ./internal/gittest
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gittestserver ./cmd/gittestserver
+
+# The golang base image already contains the real git binary used by the test
+# server; this target is only used by the isolated end-to-end compose project.
+FROM ${GO_IMAGE} AS git-server
+COPY --from=git-server-build /out/gittestserver /gittestserver
+ENV GITTEST_HTTP_ADDR=:9000 GITTEST_SSH_ADDR=:9001
+EXPOSE 9000 9001
+ENTRYPOINT ["/gittestserver"]
 
 # ---- runtime --------------------------------------------------------------
 FROM ${RUNTIME_IMAGE}
 LABEL org.opencontainers.image.title="NoctuaPlan" org.opencontainers.image.licenses="MIT" org.noctuaplan.project="true"
 COPY --from=build /out/noctuaplan /noctuaplan
 COPY --from=build --chown=65532:65532 /out/data /app/data
+COPY --from=build /out/plugins /app/plugins
+COPY --from=build /out/builtin-plugins /app/builtin-plugins
 COPY --from=build /out/licenses /licenses
-ENV LISTEN_ADDR=0.0.0.0 PORT=8080 DATA_DIR=/app/data
+ENV LISTEN_ADDR=0.0.0.0 PORT=8080 DATA_DIR=/app/data PLUGIN_DIR=/app/plugins BUILTIN_PLUGIN_DIR=/app/builtin-plugins
 USER nonroot:nonroot
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=4s --start-period=5s --start-interval=1s CMD ["/noctuaplan", "healthcheck"]

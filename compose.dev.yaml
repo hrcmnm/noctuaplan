@@ -16,10 +16,13 @@ services:
       LISTEN_ADDR: 0.0.0.0
       BIND_ADDRESS: 127.0.0.1
       DATA_DIR: /data
+      PLUGIN_DIR: /plugins
+      BUILTIN_PLUGIN_DIR: /tmp/builtin-plugins
       SEED_SAMPLE: "1"
     volumes:
       - .:/src:ro,z
       - ${DATA_DIR:-./data}:/data:z
+      - ${PLUGIN_DIR:-./plugins}:/plugins:ro,z
 
   web:
     build: { context: ., dockerfile: Containerfile, target: dev-web }

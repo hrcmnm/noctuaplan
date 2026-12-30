@@ -5,6 +5,7 @@
 !cmd
 !scripts
 !internal
+!pluginsdk
 !web
 !e2e
 !builtin

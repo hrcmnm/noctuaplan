@@ -8,3 +8,5 @@ data/projects/
 data/vault/
 test-results/
 e2e/node_modules/
+plugins/*
+!plugins/.gitkeep

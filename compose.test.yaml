@@ -6,6 +6,20 @@ x-podman:
   in_pod: false
 
 services:
+  git:
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: git-server
+    image: noctuaplan-test-git
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /root/.cache
+    environment:
+      GITTEST_HTTP_ADDR: :9000
+      GITTEST_SSH_ADDR: :9001
+
   noctuaplan:
     build: { context: ., dockerfile: Containerfile }
     image: noctuaplan-e2e-app
@@ -17,9 +31,13 @@ services:
       SEED_SAMPLE: "1"
     volumes:
       - ${E2E_DATA:?run through task test-e2e}:/app/data:z
+      - ${E2E_PLUGINS:?run through task test-e2e}:/app/plugins:ro,z
     read_only: true
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
 
   e2e:
     build: { context: ., dockerfile: Containerfile.test }
@@ -32,7 +50,7 @@ services:
       - ${E2E_DATA:?run through task test-e2e}:/data:z
       - ./test-results:/results:z
     shm_size: 1gb
-    depends_on: [noctuaplan]
+    depends_on: [noctuaplan, git]
 
 networks:
   default:
