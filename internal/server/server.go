@@ -12,17 +12,21 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"noctuaplan/internal/model"
+	"noctuaplan/internal/plugins"
 	"noctuaplan/internal/store"
+	"noctuaplan/internal/vault"
 )
 
 const (
-	maxBody = 10 << 20
+	maxBody       = 10 << 20
+	maxPluginFile = 5 << 20
 	// clientHeader must accompany every write. A foreign web page cannot set it
 	// without a CORS preflight, which this server never approves.
 	clientHeader = "X-NoctuaPlan"
@@ -34,6 +38,11 @@ type Config struct {
 	// AllowedHosts restricts the Host header (DNS rebinding protection).
 	// Empty means any host is accepted.
 	AllowedHosts []string
+	PluginDir    string
+	// BuiltinPluginDir contains plugins shipped inside the application image.
+	BuiltinPluginDir string
+	// Vault stores encrypted per-plugin project settings. Nil disables vault plugins.
+	Vault *vault.Vault
 }
 
 type Server struct {
@@ -71,7 +80,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/projects/{slug}/rename", s.rename)
 	mux.HandleFunc("GET /api/projects/{slug}/export", s.export)
 	mux.HandleFunc("GET /api/events", s.events)
+	mux.HandleFunc("GET /api/vault", s.vaultStatus)
+	mux.HandleFunc("POST /api/vault/unlock", s.vaultUnlock)
+	mux.HandleFunc("POST /api/vault/lock", s.vaultLock)
+	mux.HandleFunc("POST /api/vault/reset", s.vaultReset)
+	mux.HandleFunc("POST /api/plugins/{id}/vault/copy", s.vaultCopy)
+	mux.HandleFunc("GET /api/plugins", s.pluginList)
+	mux.HandleFunc("POST /api/plugins/{id}/actions/{action}", s.pluginAction)
+	mux.HandleFunc("POST /api/preview", s.preview)
 	mux.Handle("GET /api/", http.NotFoundHandler())
+	mux.HandleFunc("GET /plugins/_sdk/noctuaplan.js", s.pluginSDK)
+	mux.HandleFunc("GET /plugins/_sdk/noctuaplan.css", s.pluginSDKCSS)
+	mux.HandleFunc("GET /plugins/{id}/{path...}", s.pluginFile)
 	mux.Handle("GET /", s.static())
 	return s.guard(mux)
 }
@@ -205,6 +225,14 @@ func (s *Server) store(w http.ResponseWriter, doc *model.Document) {
 		failErr(w, err)
 		return
 	}
+	// A slug can be reused after its YAML file was deleted outside the app. Drop
+	// stale encrypted plugin state so the new project never inherits it. The
+	// store operation has already succeeded, so a vault problem is not fatal.
+	if s.cfg.Vault != nil {
+		if err := s.cfg.Vault.DeleteProject(slug); err != nil {
+			log.Printf("vault cleanup for created project %q: %v", slug, err)
+		}
+	}
 	reply(w, http.StatusCreated, project{Slug: slug, Rev: rev})
 }
 
@@ -213,18 +241,30 @@ func (s *Server) rename(w http.ResponseWriter, r *http.Request) {
 	if !body(w, r, &req) {
 		return
 	}
-	slug, rev, err := s.cfg.Store.Rename(r.PathValue("slug"), req.Name)
+	old := r.PathValue("slug")
+	slug, rev, err := s.cfg.Store.Rename(old, req.Name)
 	if err != nil {
 		failErr(w, err)
 		return
+	}
+	if s.cfg.Vault != nil {
+		if err := s.cfg.Vault.RenameProject(old, slug); err != nil {
+			log.Printf("vault rename %q -> %q after project rename: %v", old, slug, err)
+		}
 	}
 	reply(w, http.StatusOK, project{Slug: slug, Rev: rev})
 }
 
 func (s *Server) remove(w http.ResponseWriter, r *http.Request) {
-	if err := s.cfg.Store.Delete(r.PathValue("slug")); err != nil {
+	slug := r.PathValue("slug")
+	if err := s.cfg.Store.Delete(slug); err != nil {
 		failErr(w, err)
 		return
+	}
+	if s.cfg.Vault != nil {
+		if err := s.cfg.Vault.DeleteProject(slug); err != nil {
+			log.Printf("vault delete for removed project %q: %v", slug, err)
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -239,6 +279,296 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/yaml")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", slug+".yaml"))
 	_, _ = w.Write(data)
+}
+
+func (s *Server) vaultAvailable(w http.ResponseWriter) *vault.Vault {
+	if s.cfg.Vault == nil {
+		fail(w, http.StatusServiceUnavailable, "the plugin vault is unavailable")
+		return nil
+	}
+	return s.cfg.Vault
+}
+
+func (s *Server) vaultStatus(w http.ResponseWriter, _ *http.Request) {
+	v := s.vaultAvailable(w)
+	if v == nil {
+		return
+	}
+	initialized, unlocked := v.Status()
+	response := map[string]any{"initialized": initialized, "unlocked": unlocked}
+	if err := v.LoadError(); err != nil {
+		response["error"] = err.Error()
+	}
+	reply(w, http.StatusOK, response)
+}
+
+type vaultPasswordRequest struct {
+	Password string `json:"password"`
+}
+
+func (s *Server) vaultUnlock(w http.ResponseWriter, r *http.Request) {
+	v := s.vaultAvailable(w)
+	if v == nil {
+		return
+	}
+	var req vaultPasswordRequest
+	if !body(w, r, &req) {
+		return
+	}
+	if err := v.Unlock(req.Password); err != nil {
+		switch {
+		case errors.Is(err, vault.ErrWrongPassword):
+			fail(w, http.StatusForbidden, err.Error())
+		case errors.Is(err, vault.ErrShortPassword):
+			fail(w, http.StatusBadRequest, err.Error())
+		default:
+			fail(w, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	reply(w, http.StatusOK, map[string]bool{"initialized": true, "unlocked": true})
+}
+
+func (s *Server) vaultLock(w http.ResponseWriter, _ *http.Request) {
+	v := s.vaultAvailable(w)
+	if v == nil {
+		return
+	}
+	v.Lock()
+	reply(w, http.StatusOK, map[string]bool{"initialized": true, "unlocked": false})
+}
+
+func (s *Server) vaultReset(w http.ResponseWriter, _ *http.Request) {
+	v := s.vaultAvailable(w)
+	if v == nil {
+		return
+	}
+	if err := v.Reset(); err != nil {
+		fail(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	reply(w, http.StatusOK, map[string]bool{"initialized": false, "unlocked": false})
+}
+
+type vaultCopyRequest struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+func (s *Server) vaultCopy(w http.ResponseWriter, r *http.Request) {
+	v := s.vaultAvailable(w)
+	if v == nil {
+		return
+	}
+	var req vaultCopyRequest
+	if !body(w, r, &req) {
+		return
+	}
+	if !pluginActionPattern.MatchString(r.PathValue("id")) {
+		fail(w, http.StatusBadRequest, "invalid plugin id")
+		return
+	}
+	if err := v.Copy(r.PathValue("id"), req.From, req.To); err != nil {
+		switch {
+		case errors.Is(err, vault.ErrLocked):
+			fail(w, http.StatusLocked, err.Error())
+		case errors.Is(err, vault.ErrNotFound):
+			fail(w, http.StatusNotFound, err.Error())
+		default:
+			fail(w, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) pluginList(w http.ResponseWriter, _ *http.Request) {
+	reply(w, http.StatusOK, plugins.ScanMerged(s.cfg.BuiltinPluginDir, s.cfg.PluginDir))
+}
+
+var pluginTypes = map[string]string{
+	".html": "text/html; charset=utf-8",
+	".js":   "text/javascript; charset=utf-8",
+	".css":  "text/css; charset=utf-8",
+	".json": "application/json; charset=utf-8",
+	".txt":  "text/plain; charset=utf-8",
+	".png":  "image/png",
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".gif":  "image/gif",
+	".svg":  "image/svg+xml",
+	".webp": "image/webp",
+	".ico":  "image/x-icon",
+}
+
+func (s *Server) pluginFile(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	name := r.PathValue("path")
+	plugin, _, err := plugins.LoadMerged(s.cfg.BuiltinPluginDir, s.cfg.PluginDir, id)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer plugin.Close()
+	if name == "" || name == plugin.Manifest().Backend {
+		http.NotFound(w, r)
+		return
+	}
+	f, st, err := plugin.Open(name)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	if st.Size() > maxPluginFile {
+		http.NotFound(w, r)
+		return
+	}
+	dot := strings.LastIndex(name, ".")
+	if dot < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	ext := strings.ToLower(name[dot:])
+	contentType, ok := pluginTypes[ext]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts")
+	h.Set("X-DNS-Prefetch-Control", "off")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Type", contentType)
+	w.WriteHeader(http.StatusOK)
+	_, _ = io.Copy(w, io.LimitReader(f, maxPluginFile))
+}
+
+var pluginActionPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+
+func (s *Server) pluginSDK(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(plugins.SDKJS)
+}
+
+func (s *Server) pluginSDKCSS(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(plugins.SDKCSS)
+}
+
+type pluginActionRequest struct {
+	Params  json.RawMessage         `json:"params"`
+	Project *plugins.BackendProject `json:"project,omitempty"`
+}
+
+func capability(plugin plugins.Info, wanted string) bool {
+	return slices.Contains(plugin.Capabilities, wanted)
+}
+
+func (s *Server) pluginAction(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	action := r.PathValue("action")
+	if !pluginActionPattern.MatchString(action) {
+		fail(w, http.StatusBadRequest, "invalid action name")
+		return
+	}
+	var req pluginActionRequest
+	if !body(w, r, &req) {
+		return
+	}
+	trimmed := strings.TrimSpace(string(req.Params))
+	if trimmed == "" || trimmed == "null" || !strings.HasPrefix(trimmed, "{") {
+		fail(w, http.StatusBadRequest, "params must be an object")
+		return
+	}
+	plugin, pluginBase, err := plugins.LoadMerged(s.cfg.BuiltinPluginDir, s.cfg.PluginDir, id)
+	if err != nil {
+		fail(w, http.StatusNotFound, "unknown plugin")
+		return
+	}
+	info := plugin.Info
+	backendless := !info.Backend
+	plugin.Close()
+	if backendless {
+		fail(w, http.StatusBadRequest, "plugin has no backend")
+		return
+	}
+	project := req.Project
+	if !capability(info, "project:read") {
+		project = nil
+	}
+	var state json.RawMessage
+	if capability(info, "vault") {
+		if s.cfg.Vault == nil {
+			fail(w, http.StatusServiceUnavailable, "the plugin vault is unavailable")
+			return
+		}
+		_, unlocked := s.cfg.Vault.Status()
+		if !unlocked {
+			fail(w, http.StatusLocked, "the plugin vault is locked")
+			return
+		}
+		if project == nil || project.Slug == "" {
+			fail(w, http.StatusBadRequest, "vault actions require the current project")
+			return
+		}
+		var err error
+		state, _, err = s.cfg.Vault.Read(id, project.Slug)
+		if err != nil {
+			fail(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+
+	h := w.Header()
+	h.Set("Content-Type", "application/x-ndjson")
+	h.Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, canFlush := w.(http.Flusher)
+	writeEvent := func(event plugins.Event) error {
+		if len(event.State) != 0 {
+			if capability(info, "vault") && project != nil {
+				if err := s.cfg.Vault.Write(id, project.Slug, event.State); err != nil {
+					event = plugins.Event{Type: "error", Message: "The encrypted plugin settings could not be saved: " + err.Error()}
+				}
+			}
+			// Vault state is for the backend and server only; never stream it.
+			event.State = nil
+		}
+		line, err := json.Marshal(event)
+		if err != nil {
+			return err
+		}
+		if _, err := w.Write(append(line, '\n')); err != nil {
+			return err
+		}
+		if canFlush {
+			flusher.Flush()
+		}
+		return nil
+	}
+	runner := plugins.Runner{Timeout: plugins.DefaultBackendTimeout, State: state}
+	err = runner.RunBackend(r.Context(), pluginBase, id, action, req.Params, project, writeEvent)
+	var failure *plugins.Failure
+	if errors.As(err, &failure) && strings.TrimSpace(failure.StderrTail) != "" {
+		log.Printf("plugin %s backend stderr tail:\n%s", id, failure.StderrTail)
+	}
+}
+
+func (s *Server) preview(w http.ResponseWriter, r *http.Request) {
+	data, err := io.ReadAll(r.Body)
+	if err != nil {
+		fail(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
+	doc, err := model.Decode(data)
+	if err != nil {
+		fail(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	reply(w, http.StatusOK, map[string]any{"document": doc})
 }
 
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {

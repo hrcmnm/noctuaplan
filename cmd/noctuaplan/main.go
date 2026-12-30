@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"noctuaplan/internal/sample"
 	"noctuaplan/internal/server"
 	"noctuaplan/internal/store"
+	"noctuaplan/internal/vault"
 	"noctuaplan/internal/webui"
 )
 
@@ -40,7 +42,8 @@ func main() {
 			log.Fatalf("cannot create the sample project: %v", err)
 		}
 	}
-	app := server.New(server.Config{Store: st, Web: webui.Files(), AllowedHosts: allowedHosts()})
+	dataDir := env("DATA_DIR", "./data")
+	app := server.New(server.Config{Store: st, Web: webui.Files(), AllowedHosts: allowedHosts(), PluginDir: env("PLUGIN_DIR", "./plugins"), BuiltinPluginDir: env("BUILTIN_PLUGIN_DIR", "./builtin-plugins"), Vault: vault.Open(filepath.Join(dataDir, "vault", "vault.json"))})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
