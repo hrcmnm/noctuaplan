@@ -247,4 +247,4 @@ The production image copies licences/notices for Go, NoctuaPlan and Go modules i
 
 ## Continuous integration
 
-No `.github/` workflows or other CI configuration are present in the repository tree at the time of writing. Verification is currently local/containerized through the Task targets. Adding CI is a realistic future-work item.
+`.github/workflows/ci.yml` runs `task test` and `task test-e2e` on every pull request and on pushes to `develop`. When the browser tests fail, `test-results/` is uploaded as a workflow artifact.

@@ -94,16 +94,6 @@ Everything on this page is a **proposal or possible direction**, not a commitmen
 
 **Risk.** WebKit/Firefox in containers increase image size/time; File System Access API differences require fallback testing rather than uniform expectations.
 
-## CI pipeline
-
-**Motivation.** No `.github` workflow or other CI configuration exists in the repository at the time of writing. Contributors must remember local containerized verification.
-
-**Sketch.** CI job running `task test` and ideally `task test-e2e` in a Docker-capable runner. Pin tool versions through the same Task/container path. Publish coverage as artifacts without making flaky browser tests optional.
-
-**Where.** new CI configuration outside current source; no application code dependency.
-
-**Risk.** CI container-in-container/rootless differences can produce false failures. E2E runtime cost may be high.
-
 ## Plugin installation, packaging and versioning
 
 **Motivation.** Installing a plugin currently means manually copying a directory containing an executable. There is no signed package format, update flow or compatibility metadata beyond manifest/API versions.
