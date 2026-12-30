@@ -215,3 +215,26 @@ func TestScanCapsPluginDirectoriesOnly(t *testing.T) {
 		t.Fatalf("cap error missing: %#v", got.Errors)
 	}
 }
+
+func TestBuiltinGitSyncManifestIsValid(t *testing.T) {
+	base := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(base, "git-sync"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"manifest.json", "index.html", "app.js", "style.css"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "builtin", "git-sync", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(base, "git-sync", name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(base, "git-sync", "backend"), []byte("test backend placeholder"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got := Scan(base)
+	if len(got.Errors) != 0 || len(got.Plugins) != 1 || got.Plugins[0].ID != "git-sync" {
+		t.Fatalf("builtin plugin: %#v", got)
+	}
+}

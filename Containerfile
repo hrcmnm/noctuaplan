@@ -19,6 +19,7 @@ FROM web-deps AS test-web
 COPY web/ ./
 COPY internal/sample/sample-project.yaml /deps/internal/sample/
 COPY internal/plugins/sdk.js /deps/internal/plugins/sdk.js
+COPY builtin/git-sync/app.js /deps/builtin/git-sync/app.js
 CMD ["sh", "-c", "npm run check && npm run test:unit -- --coverage.reportsDirectory=/tmp/coverage"]
 
 FROM web-deps AS dev-web

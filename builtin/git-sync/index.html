@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Sync</title>
+  <link rel="stylesheet" href="/plugins/_sdk/noctuaplan.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p class="muted">Synchronize this project with one YAML file in a git repository. NoctuaPlan never merges or force-pushes.</p>
+    <div id="status" class="muted">Loading saved settings…</div>
+    <form id="settings">
+      <label>Repository URL
+        <span class="url-row"><input id="url" autocomplete="off" placeholder="https://example.com/team/plans.git"><button type="button" id="connect">Connect</button></span>
+      </label>
+      <div class="grid" id="ref-inputs">
+        <label>Branch <input id="branch" autocomplete="off" placeholder="Remote default"></label>
+        <label>Tag <input id="tag" autocomplete="off" placeholder="Read-only"></label>
+      </div>
+      <label id="ref-select-label" hidden>Branch or tag <select id="ref-select"></select></label>
+      <p id="tag-readonly" class="muted" hidden>Tags are read-only; choose a branch before pushing.</p>
+      <section id="tree-panel" hidden aria-label="Repository files">
+        <div class="tree-header"><span id="tree-title">Repository files</span><span id="tree-note" class="muted"></span></div>
+        <div id="file-tree" class="file-tree" role="tree"></div>
+      </section>
+      <label>Project file path <input id="path" autocomplete="off" placeholder="plans/project.yaml"></label>
+      <div class="grid">
+        <label>Author name <input id="author-name" autocomplete="name"></label>
+        <label>Author email <input id="author-email" autocomplete="email"></label>
+      </div>
+      <label>Commit message for push <input id="message" autocomplete="off" placeholder="Update project plan"></label>
+    </form>
+    <section id="ssh-key-section">
+      <div class="row">
+        <span id="key-state" class="muted">No SSH private key stored</span>
+        <button type="button" id="choose-key">Choose key file…</button>
+        <input id="key-file" type="file" hidden>
+        <button type="button" id="remove-key" hidden>Remove key</button>
+      </div>
+    </section>
+    <p id="url-warning" class="warning" hidden>HTTP sends credentials without transport encryption. Use HTTPS or SSH when possible.</p>
+    <div class="actions">
+      <button type="button" id="pull" class="primary">Pull from git</button>
+      <button type="button" id="push">Push to git</button>
+      <button type="button" id="forget" class="danger">Forget settings</button>
+    </div>
+    <progress id="progress" hidden></progress>
+    <div id="outcome" class="outcome" aria-live="polite"></div>
+    <div id="error" class="error" role="alert" hidden></div>
+  </main>
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true"></div>
+  <script src="/plugins/_sdk/noctuaplan.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

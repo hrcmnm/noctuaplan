@@ -1,0 +1,1 @@
+{"manifest_version":1,"api_version":1,"id":"git-sync","name":"Git Sync","version":"1.0.0","description":"Synchronize this project with a file in a git repository.","entry":"index.html","capabilities":["project:read","project:write","vault"],"backend":"backend"}
