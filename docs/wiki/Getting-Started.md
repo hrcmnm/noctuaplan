@@ -19,7 +19,7 @@ go install github.com/go-task/task/v3/cmd/task@v3.55.0
 ## Clone and start
 
 ```sh
-git clone <repository> noctuaplan
+git clone https://github.com/hrcmnm/noctuaplan.git
 cd noctuaplan
 task up
 ```

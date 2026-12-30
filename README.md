@@ -1,7 +1,24 @@
 # NoctuaPlan
 
 A self-hosted, file-backed WBS and Gantt project planner. Projects are plain
-YAML files on your disk. Nothing is loaded from the internet at runtime.
+YAML files on your disk, and it can be extended with plugins.
+
+The core app works offline: it loads no scripts, fonts or other assets from the
+internet and sends no telemetry. Plugins are the exception. The built-in **Git
+Sync** plugin connects to the git server you give it, and the backend of any
+plugin you install can connect anywhere.
+
+## Know before you run it
+
+- **No login.** Anyone who can reach the port can read, change and delete every
+  project. Keep it on `127.0.0.1` (the default).
+- **Plugin backends are ordinary programs** with the same permissions as the
+  NoctuaPlan server, including direct access to project files and the network.
+  Install only plugins you trust.
+- **Git Sync uses a beta library** (go-git v6). Keep your repositories backed up.
+- **Early software.** Browser tests run in Chromium only.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Fair Warning
 
@@ -29,7 +46,7 @@ The first build downloads the pinned base images and packages; running it needs
 no network.
 
 ```sh
-git clone <repository> noctuaplan && cd noctuaplan
+git clone https://github.com/hrcmnm/noctuaplan.git && cd noctuaplan
 task up          # http://localhost:8080
 ```
 

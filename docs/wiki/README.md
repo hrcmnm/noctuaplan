@@ -1,6 +1,6 @@
 # NoctuaPlan
 
-NoctuaPlan is a self-hosted, file-backed work-breakdown-structure (WBS) and Gantt project planner. It stores every project as one UTF-8 YAML file under `data/projects/`, recalculates the schedule in the browser, watches the files for external changes, and writes atomically. Nothing in the production application is downloaded from the internet at runtime.
+NoctuaPlan is a self-hosted, file-backed work-breakdown-structure (WBS) and Gantt project planner. It stores every project as one UTF-8 YAML file under `data/projects/`, recalculates the schedule in the browser, watches the files for external changes, and writes atomically. The core app loads nothing from the internet at runtime; plugins such as Git Sync connect to the servers you use them with.
 
 The intended use is a personal or small-team planner that you control: you can edit the YAML by hand, put the data directory in backup or version control, and run the application in Docker or Podman on loopback. NoctuaPlan has no login or multi-user permission system; see [Security Model](Security-Model.md) before exposing it anywhere.
 
