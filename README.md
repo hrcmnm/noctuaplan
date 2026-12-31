@@ -1,24 +1,30 @@
+<div align="center">
+
+<img src="web/public/logo.svg" alt="NoctuaPlan logo" width="120">
+
 # NoctuaPlan
 
-A self-hosted, file-backed WBS and Gantt project planner. Projects are plain
-YAML files on your disk, and it can be extended with plugins.
+[![Build](https://img.shields.io/github/actions/workflow/status/hrcmnm/noctuaplan/ci.yml?branch=develop&style=for-the-badge&labelColor=414868&logoColor=c0caf5&label=build&logo=githubactions)](https://github.com/hrcmnm/noctuaplan/actions/workflows/ci.yml)
+[![Last commit](https://img.shields.io/github/last-commit/hrcmnm/noctuaplan/develop?style=for-the-badge&labelColor=414868&logoColor=c0caf5&color=9a9b2f&logo=github)](https://github.com/hrcmnm/noctuaplan/commits/develop)
+[![Tag](https://img.shields.io/github/v/tag/hrcmnm/noctuaplan?style=for-the-badge&labelColor=414868&logoColor=c0caf5&color=7a68c8&logo=git)](https://github.com/hrcmnm/noctuaplan/releases)
+[![License](https://img.shields.io/github/license/hrcmnm/noctuaplan?style=for-the-badge&labelColor=414868&logoColor=c0caf5&color=8c76cc&logo=opensourceinitiative)](LICENSE)
 
-The core app works offline: it loads no scripts, fonts or other assets from the
-internet and sends no telemetry. Plugins are the exception. The built-in **Git
-Sync** plugin connects to the git server you give it, and the backend of any
-plugin you install can connect anywhere.
+> A self-hosted, file-backed WBS and Gantt project planner. Your projects are plain
+> YAML files on your own disk, and plugins can extend it.
 
-## Know before you run it
+![NoctuaPlan split view with task grid and Gantt chart](docs/screenshots/split-view.png)
 
-- **No login.** Anyone who can reach the port can read, change and delete every
-  project. Keep it on `127.0.0.1` (the default).
-- **Plugin backends are ordinary programs** with the same permissions as the
-  NoctuaPlan server, including direct access to project files and the network.
-  Install only plugins you trust.
-- **Git Sync uses a beta library** (go-git v6). Keep your repositories backed up.
-- **Early software.** Browser tests run in Chromium only.
+*Split view — editable task grid alongside the Gantt timeline.*
 
-To report a vulnerability, see [SECURITY.md](SECURITY.md).
+![NoctuaPlan Gantt view with critical path and dependencies](docs/screenshots/gantt-view.png)
+
+*Gantt view — dependencies, critical path, milestones, baselines and progress.*
+
+![NoctuaPlan grid view in the light theme](docs/screenshots/grid-view.png)
+
+*Grid view in the light theme — custom columns, checkboxes and roll-ups.*
+
+</div>
 
 ## Fair Warning
 
@@ -34,8 +40,48 @@ commercial software vendor. All product and company names that appear
 anywhere are trademarks of their respective owners and are used only to
 describe file or tool compatibility.
 
-**Documentation:** the [NoctuaPlan wiki](docs/wiki/README.md) has user guides, the
-architecture, design decisions and future work.
+## Download
+
+- [Latest release](https://github.com/hrcmnm/noctuaplan/releases)
+- Or clone the repository: see [Quick start](#quick-start)
+
+## Contents
+
+- [Documentation](#documentation)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Know before you run it](#know-before-you-run-it)
+- [Plugins and Git Sync](#plugins-and-git-sync)
+- [Working with files](#working-with-files)
+- [Keyboard](#keyboard)
+- [Configuration](#configuration)
+- [Podman](#podman)
+- [Testing](#testing)
+- [Layout](#layout)
+- [License and third-party software](#license-and-third-party-software)
+
+## Documentation
+
+The [NoctuaPlan wiki](docs/wiki/README.md) has user guides, the architecture,
+design decisions and future work. See also the [project file format](docs/file-format.md)
+and the [plugin guide](docs/plugins.md).
+
+## Features
+
+- Editable task grid with hierarchy and automatic WBS codes, beside a Gantt chart
+- Finish-to-start, start-to-start, finish-to-finish and start-to-finish dependencies with lag or lead
+- Critical path, baselines, milestones and roll-ups
+- Working-day calendar with holidays, and custom columns
+- One YAML file per project; edits made on disk are picked up automatically
+- Export to YAML or a self-contained interactive HTML report
+- Dark and light themes
+- Plugins with their own UI and optional backend; you review every change before it is applied
+- Built-in **Git Sync** to pull and push a project from any git server
+
+The core app works offline: it loads no scripts, fonts or other assets from the
+internet and sends no telemetry. Plugins are the exception. The built-in **Git
+Sync** plugin connects to the git server you give it, and the backend of any
+plugin you install can connect anywhere.
 
 ## Quick start
 
@@ -68,19 +114,90 @@ other projects' layers; `docker builder prune` clears it.
 `task up` starts with no projects. `task dev` and the test suite seed a sample
 project into an empty data directory (`SEED_SAMPLE=1`).
 
-## Screenshots
+## Know before you run it
 
-![NoctuaPlan split view with task grid and Gantt chart](docs/screenshots/split-view.png)
+- **No login.** Anyone who can reach the port can read, change and delete every
+  project. Keep it on `127.0.0.1` (the default).
+- **Plugin backends are ordinary programs** with the same permissions as the
+  NoctuaPlan server, including direct access to project files and the network.
+  Install only plugins you trust.
+- **Git Sync uses a beta library** (go-git v6). Keep your repositories backed up.
+- **Early software.** Browser tests run in Chromium only.
 
-*Split view — editable task grid alongside the Gantt timeline.*
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-![NoctuaPlan Gantt view with critical path and dependencies](docs/screenshots/gantt-view.png)
+## Plugins and Git Sync
 
-*Gantt view — dependencies, critical path, milestones, baselines and progress.*
+NoctuaPlan ships the built-in **Git Sync** plugin. It synchronizes the open
+project with one YAML file in a git repository over HTTPS, HTTP, SSH or
+`git://`. Both SHA-1 and SHA-256 repositories are supported. Its Connect
+button lists branches and tags and shows a selectable
+repository file tree; public HTTP repositories can be browsed and pulled
+without credentials, while write credentials are requested only when pushing
+requires them. Push never merges or force-pushes: if the remote file changed
+since the last sync, NoctuaPlan shows a conflict instead of overwriting it. Pull
+shows a review with **Overwrite this project**, **Import as new project** and
+**Cancel**.
 
-![NoctuaPlan grid view in the light theme](docs/screenshots/grid-view.png)
+Git Sync settings, SSH private keys, pinned SSH host-key fingerprints and sync
+baselines are stored in an encrypted vault at `data/vault/vault.json`. The
+first use creates a vault password; it cannot be recovered, and resetting the
+vault loses the stored settings and keys. HTTPS credentials and SSH passphrases
+are entered only when needed and live only until the plugin window closes. See
+[docs/plugins.md](docs/plugins.md#git-sync-user-guide) for provider token notes,
+URL forms, conflict rules and limitations.
 
-*Grid view in the light theme — custom columns, checkboxes and roll-ups.*
+NoctuaPlan can also run optional, developer-installed third-party plugins from
+`./plugins` (or `PLUGIN_DIR`). Each plugin gets a sidebar button that opens its
+sandboxed UI directly. A plugin can read a canonical copy of the open project,
+offer files for explicit saving, and use an optional backend executable for
+two-way sync with external services. Project updates always come back as YAML
+for a user review. Applied changes are one normal undo step.
+
+A backend is trusted ordinary executable code with NoctuaPlan's permissions: it
+can use the network and access project files directly, so install only plugins
+you trust. The normal runtime image is distroless, so backends must be static
+binaries unless the image is customized. See [docs/plugins.md](docs/plugins.md)
+for the author guide, vault protocol, raw protocols, apply semantics, debugging
+and security limitations.
+
+## Working with files
+
+- Edit, `git pull` or copy files in `data/projects/` at any time; the browser
+  reloads within a second or two. If you had unsaved edits, you choose between
+  reloading and keeping yours as a copy.
+- The format is described in [docs/file-format.md](docs/file-format.md).
+- `.yaml` is the only project file format. In the sidebar, **Export project**
+  asks for a format (project YAML or HTML report) and then where to save it;
+  **Import project** opens a file as a new one.
+- The HTML report is a single self-contained, interactive file with the project
+  summary, task grid, Gantt chart, notes, filters, column picker and calendar
+  details.
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Arrows, Home, End, PageUp/Down | move between cells |
+| Enter, F2, double-click, or just type | edit |
+| Escape | cancel the edit |
+| Tab / Shift+Tab | indent / outdent |
+| Insert, Ctrl/Cmd+Enter | new row below |
+| Delete, Backspace | delete selected rows (asks first) |
+| Shift+click, Ctrl/Cmd+click | multi-select |
+| Drag the row number | move rows with their subtrees |
+| Space | collapse or expand a summary |
+| Ctrl/Cmd+Z, Ctrl+Y / Cmd+Shift+Z | undo, redo (up to 200 steps) |
+
+In the Predecessors column a whole number is a row number and a dotted value is
+a WBS code: `3`, `3FS+2d`, `4SS`, `1.2FF-1d`. Write `2.` for the top-level WBS
+code 2.
+
+## Configuration
+
+Copy `.env.example` to `.env`. `PLUGIN_DIR` selects the read-only third-party plugin directory (`./plugins` by default). When running the server directly rather than in the normal image, `BUILTIN_PLUGIN_DIR` selects the built-in plugin directory (`./builtin-plugins` by default). NoctuaPlan has **no login**, so it listens on
+`127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` only on a network where everyone may
+read, change and delete every project — and use any unlocked plugin vault.
 
 ## Podman
 
@@ -125,79 +242,6 @@ packages; the tests themselves run without network access and never touch
 on a temporary data directory and an internal network, using `compose.test.yaml` and `Containerfile.test`. Every
 browser test fails on a console error, an uncaught error or a request to another
 origin. Screenshots and traces of failures are written to `test-results/`.
-
-## Configuration
-
-Copy `.env.example` to `.env`. `PLUGIN_DIR` selects the read-only third-party plugin directory (`./plugins` by default). When running the server directly rather than in the normal image, `BUILTIN_PLUGIN_DIR` selects the built-in plugin directory (`./builtin-plugins` by default). NoctuaPlan has **no login**, so it listens on
-`127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` only on a network where everyone may
-read, change and delete every project — and use any unlocked plugin vault.
-
-## Plugins and Git Sync
-
-NoctuaPlan ships the built-in **Git Sync** plugin. It synchronizes the open
-project with one YAML file in a git repository over HTTPS, HTTP, SSH or
-`git://`. Both SHA-1 and SHA-256 repositories are supported. Its Connect
-button lists branches and tags and shows a selectable
-repository file tree; public HTTP repositories can be browsed and pulled
-without credentials, while write credentials are requested only when pushing
-requires them. Push never merges or force-pushes: if the remote file changed
-since the last sync, NoctuaPlan shows a conflict instead of overwriting it. Pull
-shows a review with **Overwrite this project**, **Import as new project** and
-**Cancel**.
-
-Git Sync settings, SSH private keys, pinned SSH host-key fingerprints and sync
-baselines are stored in an encrypted vault at `data/vault/vault.json`. The
-first use creates a vault password; it cannot be recovered, and resetting the
-vault loses the stored settings and keys. HTTPS credentials and SSH passphrases
-are entered only when needed and live only until the plugin window closes. See
-[docs/plugins.md](docs/plugins.md#git-sync-user-guide) for provider token notes,
-URL forms, conflict rules and limitations.
-
-NoctuaPlan can also run optional, developer-installed third-party plugins from
-`./plugins` (or `PLUGIN_DIR`). Each plugin gets a sidebar button that opens its
-sandboxed UI directly. A plugin can read a canonical copy of the open project,
-offer files for explicit saving, and use an optional backend executable for
-two-way sync with external services. Project updates always come back as YAML
-for a user review. Applied changes are one normal undo step.
-
-A backend is trusted ordinary executable code with NoctuaPlan's permissions: it
-can use the network and access project files directly, so install only plugins
-you trust. The normal runtime image is distroless, so backends must be static
-binaries unless the image is customized. See [docs/plugins.md](docs/plugins.md)
-for the author guide, vault protocol, raw protocols, apply semantics, debugging
-and security limitations.
-
-## Keyboard
-
-| Keys | Action |
-| --- | --- |
-| Arrows, Home, End, PageUp/Down | move between cells |
-| Enter, F2, double-click, or just type | edit |
-| Escape | cancel the edit |
-| Tab / Shift+Tab | indent / outdent |
-| Insert, Ctrl/Cmd+Enter | new row below |
-| Delete, Backspace | delete selected rows (asks first) |
-| Shift+click, Ctrl/Cmd+click | multi-select |
-| Drag the row number | move rows with their subtrees |
-| Space | collapse or expand a summary |
-| Ctrl/Cmd+Z, Ctrl+Y / Cmd+Shift+Z | undo, redo (up to 200 steps) |
-
-In the Predecessors column a whole number is a row number and a dotted value is
-a WBS code: `3`, `3FS+2d`, `4SS`, `1.2FF-1d`. Write `2.` for the top-level WBS
-code 2.
-
-## Working with files
-
-- Edit, `git pull` or copy files in `data/projects/` at any time; the browser
-  reloads within a second or two. If you had unsaved edits, you choose between
-  reloading and keeping yours as a copy.
-- The format is described in [docs/file-format.md](docs/file-format.md).
-- `.yaml` is the only project file format. In the sidebar, **Export project**
-  asks for a format (project YAML or HTML report) and then where to save it;
-  **Import project** opens a file as a new one.
-- The HTML report is a single self-contained, interactive file with the project
-  summary, task grid, Gantt chart, notes, filters, column picker and calendar
-  details.
 
 ## Layout
 
